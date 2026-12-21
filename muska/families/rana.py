@@ -142,12 +142,15 @@ class G:
         self.stroke(Path(x0, self.p.yb).H(x1))
 
     def jl(self, x, ext=None):
+        """Set the left joining edge; returns where the stroke ends: a
+        little past the edge (cv.OVERLAP), under the neighbour's stroke."""
         self.edge_l = x - (ext if ext is not None else self.p.h + JV)
-        return self.edge_l
+        return self.edge_l - cv.OVERLAP
 
     def jr(self, x, ext=None):
+        """Set the right joining edge; returns where the stroke ends."""
         self.edge_r = x + (ext if ext is not None else self.p.h + JV)
-        return self.edge_r
+        return self.edge_r + cv.OVERLAP
 
     # -- outlining ------------------------------------------------------
 
@@ -168,12 +171,13 @@ class G:
         return self._cache[1], self._cache[2]
 
     def _is_join(self, E, d):
-        """Does an open end at E (going out along d) sit on a joining edge?"""
+        """Does an open end at E (going out along d) end a joining stroke?
+        Joining strokes run cv.OVERLAP past the edge; they end square."""
         if abs(d[1]) > 1e-6:
             return False
-        if d[0] < 0 and self.edge_l is not None and abs(E[0] - self.edge_l) < 0.5:
+        if d[0] < 0 and self.edge_l is not None and abs(E[0] - (self.edge_l - cv.OVERLAP)) < 0.5:
             return True
-        return d[0] > 0 and self.edge_r is not None and abs(E[0] - self.edge_r) < 0.5
+        return d[0] > 0 and self.edge_r is not None and abs(E[0] - (self.edge_r + cv.OVERLAP)) < 0.5
 
     def _draw(self, items):
         centres = [cv.sample(path) for _, _, path, _ in items]
@@ -372,6 +376,12 @@ def ring_d(p):
     return 0.5 * p.S + 150
 
 
+def kaf_gap(p):
+    """ګ's ring is tucked close under the hat, as in printed Pashto: a
+    smaller gap than other marks have, never under 40 units."""
+    return max(42, 0.5 * p.gm + 10)
+
+
 def ring_w(p):
     """The ring is as heavy as the dots, so it reads as part of the letter."""
     return 0.85 * p.t
@@ -488,11 +498,21 @@ def decorate(g, kind, where):
 def _decorate(g, kind, where):
     p = g.p
     if where == "kaf":
-        # ګ: the ring sits above the kaf's sloping top stroke, the usual gap
-        # clear of it all along its width
-        body = [c for c, t in zip(g.contours, g.tags) if t == "body"]
-        y = cv.seat_above(body, g.kaf_x, ring_d(p), p.gm, round_bottom=True)
-        ring(g, g.kaf_x, y, "above")
+        # ګ: the ring sits inside the kaf's "<", under the hat. Of the places
+        # near the nominal one that keep the usual gap from all the ink, the
+        # nearest is used.
+        from .. import checks
+        body = checks.Ink([c for c, t in zip(g.contours, g.tags) if t == "body"])
+        probe = G(p)
+        ring(probe, 0, -ring_d(p) / 2, "above")       # centred on (0, 0)
+        rink = checks.Ink(probe.contours)
+        x0, y0 = g.kaf_ring
+        steps = sorted(((i, j) for i in range(-200, 201, 5) for j in range(-200, 201, 5)),
+                       key=lambda q: q[0] * q[0] + q[1] * q[1])
+        best = next(((None, x0 + i, y0 + j) for i, j in steps
+                     if body.distance(rink.moved(x0 + i, y0 + j), kaf_gap(p) + 1) >= kaf_gap(p)), None)
+        assert best is not None, "no room for the ring of ګ"
+        ring(g, best[1], best[2] - ring_d(p) / 2, "above")
         return
     if where == "inner":
         # the largest dots (down to 72 %) that keep the usual clearance
@@ -900,37 +920,61 @@ def r_qaf(g, f, need=0):
 
 
 def _kaf(g, f, gaf=False, need=0):
+    """ک ګ گ: a straight slanted top stroke (the hat) and the body stroke
+    meet in a sharp corner at the upper left, a "<" open to the right. The
+    body comes down to the right and swings round into the baseline. ګ's
+    ring sits inside the "<", under the hat; گ has a second hat above."""
     p = g.p
     S, h, yb, R = p.S, p.h, p.yb, p.R
-    stem_top = 470
+    vy = 430                          # the corner (centre line)
+    rise = ASC - h - vy               # the hat climbs this much ...
+    run = 1.5 * rise + 1.2 * S        # ... over this run (about 34 degrees in
+                                      # Thin, longer when heavy: room for ګ's ring)
+    drop = vy - yb
     if f in ("isol", "fina"):
-        W = 520 + 1.1 * S
-        xs = W
+        xe = 470 + 1.0 * S            # the body arrives on the baseline here
     else:
-        W = 0
-        xs = 120 + 0.5 * S
-    hat = 230 + 0.3 * S
-    reach = xs + hat + h + (40 if gaf else 20)   # right end of the top stroke's ink
-    P = Path(xs + hat, ASC - h).L(xs, stem_top).V(yb)
+        xe = 230 + 0.6 * S
+    # the body leans down to the right along u, then turns through a true
+    # circular arc (radius rt, wide enough that its inside never folds)
+    # and arrives on the baseline at xe, going left
+    ul = math.hypot(0.42, 1)
+    ux_, uy_ = 0.42 / ul, -1 / ul
+    rt = 0.6 * S + 70
+    sx, sy = xe - rt * uy_, yb + rt + rt * ux_     # where the turn begins
+    L = (vy - sy) / -uy_
+    xv = sx - L * ux_                 # the corner
+    tx, ty = xv + run, ASC - h        # the hat's tip
+    turn = math.pi - math.atan2(-uy_, ux_)          # the angle the arc turns through
+    body = (Path(tx, ty).L(xv, vy).L(sx, sy)
+            .to(xe, yb, (ux_, uy_), (-1, 0), arc_k(turn), arc_k(turn)))
+    swing = xe + rt                   # the turn's outer reach (centre line)
+    reach = max(tx + 0.6 * h, swing + h)
     if f in ("isol", "fina"):
-        P.H(R).hv(0, yb + R).V(p.tip - h)
-        g.stroke(P)
+        body.H(R).hv(0, yb + R).V(p.tip - h)
+        g.stroke(body)
         if f == "fina":
-            g.stroke(Path(g.jr(reach, 0), yb).H(xs))
-        g.below = (W * 0.5, -p.gm)
-        g.above = (W * 0.5, S + p.gm)
+            g.stroke(Path(g.jr(reach, 0), yb).H(xe))
+        g.below = (xe * 0.5, -p.gm)
+        g.above = (xe * 0.5, S + p.gm)
     else:
-        P.H(g.jl(xs - 60))
-        g.stroke(P)
+        body.H(g.jl(xv - 60))
+        g.stroke(body)
         if f == "medi":
-            g.stroke(Path(g.jr(reach, 0), yb).H(xs))
-        g.below = (xs - 70, -p.gm)
-        g.above = (xs, stem_top)
+            g.stroke(Path(g.jr(reach, 0), yb).H(xe))
+        g.below = (xe - 70, -p.gm)
+        g.above = (xv, vy)
+    ux, uy = run / math.hypot(run, rise), rise / math.hypot(run, rise)
     if gaf:
-        off = S + 60 + 0.2 * S
-        g.stroke(Path(xs + hat + 10, ASC - h + off * 0.55).L(xs + 40, stem_top + off * 0.55 + 20))
-    g.mark_x = xs + hat * 0.5
-    g.kaf_x = xs + hat * 0.55       # ګ: its ring sits over the top stroke here
+        # a second hat, parallel, one stroke and a gap above the first
+        d = (0.9 * S + 80) / ux
+        g.stroke(Path(xv + 0.18 * run, vy + 0.18 * rise + d).L(tx, ty + d))
+    g.mark_x = xv + run * 0.5
+    # ګ: the ring's nominal centre hugs the underside of the hat, past its
+    # middle; _decorate moves it only as far as the clearance needs
+    t = 0.58 * math.hypot(run, rise)
+    off = 0.45 * S + kaf_gap(p) + ring_d(p) / 2
+    g.kaf_ring = (xv + ux * t + uy * off, vy + uy * t - ux * off)
 
 
 def r_kaf(g, f, need=0):
@@ -994,6 +1038,12 @@ def r_meem(g, f, need=0):
     g.below = (cx, DEEP - p.gm)
 
 
+def arc_k(a):
+    """Handle length, as a share of the chord, that makes a cubic curve a
+    true circular arc of angle a (radians)."""
+    return (4 / 3) * math.tan(a / 4) / (2 * math.sin(a / 2))
+
+
 def r_heh(g, f, need=0):
     """ه: round loops with no corners.
     isolated and final: one round loop on the baseline;
@@ -1004,14 +1054,40 @@ def r_heh(g, f, need=0):
     S, h, yb = p.S, p.h, p.yb
     H = S                             # heavy (top, bottom) stroke of a loop
     T = thin_of(H)                    # its fine sides
-    if f in ("isol", "fina"):
+    if f == "isol":
         top = HEH_T + 0.5 * S - 30    # taller when heavy: the counter stays open
         ry = (top - H) / 2
         rx = ry + (H - T) / 2 - 10    # as wide as it is tall: a round o
         cx, cy = rx + T / 2, H / 2 + ry
         g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
-        if f == "fina":
-            g.stroke(Path(g.jr(cx + rx), yb).H(cx))
+        g.above = (cx, top + p.gm)
+        g.below = (cx, -p.gm)
+        return
+    if f == "fina":
+        # a teardrop: from its point on the joining stroke a straight line
+        # climbs up to the left and meets a round head as its tangent; the
+        # head turns over its top, down its left side and back along the
+        # baseline to the point. True circular arcs: no flat sides.
+        top = HEH_T + 0.5 * S + 30    # outer top of the head
+        yt = top - H / 2              # top and bottom of the head (centre lines)
+        r = (yt - yb) / 2
+        cx, cy = r + T / 2, yb + r    # the head: a circle sitting on the baseline
+        x0 = cx + 1.95 * r            # the point, on the baseline
+        # where the line from the point touches the circle (upper side)
+        vx, vy = x0 - cx, yb - cy
+        d2 = vx * vx + vy * vy
+        k1, k2 = r * r / d2, r * math.sqrt(d2 - r * r) / d2
+        tx, ty = cx + k1 * vx - k2 * vy, cy + k1 * vy + k2 * vx
+        th = math.atan2(ty - cy, tx - cx)
+        along = (-math.sin(th), math.cos(th))      # the circle's direction there
+        # one pen stroke, as written: from the point up the straight side,
+        # round the head and back along the baseline; both its ends land
+        # inside the joining stroke, which closes the counter
+        g.stroke(Path(x0, yb).L(tx, ty)
+                 .to(cx, yt, along, (-1, 0), arc_k(math.pi / 2 - th), arc_k(math.pi / 2 - th))
+                 .to(cx - r, cy, (-1, 0), (0, -1), arc_k(math.pi / 2), arc_k(math.pi / 2))
+                 .to(cx, yb, (0, -1), (1, 0), arc_k(math.pi / 2), arc_k(math.pi / 2)))
+        g.stroke(Path(g.jr(x0), yb).H(cx))
         g.above = (cx, top + p.gm)
         g.below = (cx, -p.gm)
         return

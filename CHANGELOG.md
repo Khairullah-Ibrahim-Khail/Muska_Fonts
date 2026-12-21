@@ -60,9 +60,32 @@
   dammas of ٌ keep 50 units apart.
 - Build: varLib only logs a glyph whose masters do not match and builds the
   font without that glyph's variation. The build now stops instead.
-- All families: the ring of ګ hung under the letter. In Pashto it sits above
-  the kaf's sloping top stroke, near its upper end; it now does, kept the
-  usual gap clear of the stroke all along its width.
+- All families: the ring of ګ hung under the letter. Muska Kufi and Muska
+  Inline now set it above their kaf's sloping top stroke. Muska and Rana go
+  further, see the next entry.
+- Muska and Rana: ک ګ گ were a straight upright with a short flag on top,
+  which read like ل, and ګ's ring floated above the flag. They are redrawn
+  as printed Pashto writes them: a straight slanted top stroke (the hat) and
+  a body stroke meet in a sharp corner at the upper left, a "<" open to the
+  right; the body leans down to the right and turns into the baseline
+  through a true circular arc. ګ's ring sits inside the "<", tucked under
+  the hat: of the places near its nominal one, the nearest that keeps 42 to
+  53 units from all the ink. گ has a second hat, parallel to the first.
+- Muska: the Pashto ring (ټ ډ ړ ڼ ګ) closed up in Bold: its open centre was
+  26 units wide, so it read as a dot. The ring is now drawn a little lighter,
+  round an open centre of 85 units in every weight.
+- Muska and Rana: final ه was a plain round o sitting on the joining stroke.
+  It is now a teardrop, drawn as one pen stroke: from the joining stroke a
+  straight side climbs up to the left and meets a round head as its tangent;
+  the head turns over its top and down its left side, and the stroke runs
+  back along the baseline into the join. The head is made of true circular
+  arcs, so it has no flat sides at large sizes.
+- All families: where two joined letters met, a faint light seam showed at
+  large sizes: each letter's joining stroke stopped exactly at its edge, and
+  the screen smooths each letter on its own, so the two half-covered pixel
+  columns at the edge stayed pale. Joining strokes now run 20 units past the
+  edge, under the neighbour's joining stroke (the usual remedy in Arabic-script
+  fonts); the join test now checks that overlap exactly.
 - All families: round shapes had four small points (top, bottom and both
   sides of every loop). Each curve is drawn in quarters, and the point where
   two quarters meet was stored on-curve, so the TrueType spline kinked there.
@@ -75,8 +98,8 @@
 - Muska and Rana: the loop of و floated above the baseline. It now rests on
   the baseline, the join runs into its foot and the tail leaves its right side.
 - Rana: ه had squarish loops and an extra tick inside the isolated form. All
-  four forms are redrawn with round loops: isolated and final a round o;
-  initial a wide dome split by a curved stroke; medial an arch over the
+  four forms are redrawn with round loops: isolated a round o; final a
+  teardrop (see above); initial a wide dome split by a curved stroke; medial an arch over the
   joining stroke and a smaller bowl under it. The final م's tail curves
   down instead of falling straight.
 - Rana: the pen's width turned sharply where a curve ran exactly vertical,

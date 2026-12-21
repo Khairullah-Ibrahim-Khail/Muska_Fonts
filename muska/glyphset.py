@@ -80,7 +80,7 @@ def build(fam, value):
 
     tat = fam.G(p)
     tat.edge_l, tat.edge_r = 0, 240
-    tat.base(240, 0)
+    tat.base(240 + cv.OVERLAP, -cv.OVERLAP)
     out.append(b.place(tat, "uni0640", [0x0640]))
 
     for L in ps.LETTERS:

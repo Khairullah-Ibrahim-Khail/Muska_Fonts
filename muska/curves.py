@@ -40,6 +40,13 @@ def _tangent(p0, p1, p2, p3, t):
     return _unit(d)
 
 
+# A joining stroke runs this far past its letter's edge, under the
+# neighbour's own joining stroke. Letters are drawn one by one on screen;
+# two strokes that only touch at an edge each half-cover the pixels there
+# and leave a faint light seam. The overlap closes it.
+OVERLAP = 20
+
+
 class Path:
     """A centre line. Build it with L / C / and the quarter-curve helpers."""
 

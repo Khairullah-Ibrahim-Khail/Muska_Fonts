@@ -23,7 +23,7 @@ Black.
 | Letters | Design |
 |---|---|
 | ټ ډ ړ ڼ | The ring hangs from the underside of the letter's stroke, as Pashto is written: its top stroke sits on the stroke's lower edge, so ring and letter are one shape. It is drawn with the same pen, larger than a dot, and its counter is 100–115 units in every weight, so it never fills in to a dot. Where the stroke underneath is short (initial ټ ڼ), the ring moves to where the whole ring fits under the stroke. ړ's ring hangs from the bend of its tail |
-| ګ | The ring sits above the sloping top stroke, a little past its middle, the usual gap clear of the stroke along its whole width (as in every reference font: Arial, Tahoma, Times New Roman, Segoe UI, Noto Naskh, Amiri, Noto Nastaliq). An earlier version hung it under the base, which the owner found wrong |
+| ک ګ گ | Drawn as printed Pashto writes them: a straight slanted hat and a body stroke meet in a sharp "<" at the upper left; the body leans down to the right and turns into the baseline through a true circular arc. ګ's ring sits inside the "<", tucked under the hat (compared at large size with Tahoma, IBM Plex Sans Arabic and Noto Naskh, which all build ک and ګ this way) |
 | ۍ | ی whose left upturn rises higher and ends in a short flag pointing up and outwards, as in printed Pashto. The flag stands well above the baseline, so it is never read as a join |
 | ښ ږ ې ي ئ ځ څ | Checked one by one in all three masters and in real words (ښځې, ږیره, څښتن, ځوان, ډوډۍ, سړی, ګڼه, منګی, ټولګی) |
 
@@ -57,5 +57,14 @@ Second review (the owner's report, then every letter at large sizes):
 | ف ق ص ط: a step at the loop's foot, where it meets the heavier joining stroke | Loops on the baseline are as heavy as the join there and meet it flush |
 | ف: a pointed spur under the loop | The base starts inside the loop |
 | ط: the stem ran 10 units into the counter | Stroke ends meeting a loop are measured with its drawn width |
+
+Third review (the owner's report: ګ, final ه, and the joins between letters):
+
+| Found | Fix |
+|---|---|
+| ک ګ گ: an upright with a short flag on top read like ل, and ګ's ring floated above the flag | Redrawn as a hat and a leaning body meeting in a "<"; the ring sits inside it, under the hat, 42 to 53 units from all the ink (placed by measuring the clearance, nearest to its nominal place) |
+| The first redraw: a tight cubic turn left a small hook on the inside where the body meets the baseline | A straight lean, then a true circular arc of radius 0.6 S + 70, wider than half the stroke, so the inside never folds |
+| Final ه: a plain round o on the joining stroke; the owner found its ending wrong | A teardrop: a straight side climbs from the join to a round head made of true circular arcs. The first version, closed as a loop with a sharp point, had a baseline 3 units thinner than the join under the head (measured); it is now one open pen stroke whose two ends land in the joining stroke, and the baseline measures exactly 0 to S all along in every weight |
+| A faint light seam where two joined letters meet (the owner: "not touched like real") | Joining strokes run 20 units past the edge, under the neighbour's joining stroke; join ends are still recognised as joins, so they stay square (the first try tapered them and pinched the join) |
 
 All Rana tests pass, in Thin, Regular and Black.

@@ -25,6 +25,10 @@ come in two kinds:
 | kerning | The first version moved the wrong letter: in right-to-left text, shortening the first glyph pulls in the letter before it. The sentence test caught this (ـمو overlapped). | The value is now on the second glyph's advance |
 | ګ | The ring under the initial form ran into a ر tail before it | The ring moved under the middle of the base stroke |
 | ګ | The owner found the ring under the letter wrong: Pashto puts it above | The ring sits above the sloping top stroke, the usual gap clear of it |
+| ک ګ گ | An upright with a short flag on top read like ل; ګ's ring floated above the flag | A hat and a leaning body meet in a "<"; the body turns into the baseline through a true circular arc; ګ's ring sits inside the "<", under the hat |
+| ټ ډ ړ ڼ ګ | In Bold the ring's open centre was 26 units: it read as a dot | Lighter ring stroke round an 85-unit open centre in every weight |
+| ه (final) | A plain round o on the joining stroke | A teardrop, drawn as one pen stroke from the join round a circular head and back into the join |
+| joins | A faint light seam between joined letters at large sizes | Joining strokes run 20 units past the edge, under the neighbour's |
 | م (medial) | The loop sat on top of the joining stroke | It hangs under the baseline, the join running along its top |
 | و | The loop floated above the baseline | It rests on the baseline; the join runs into its foot |
 | « » | In Bold the two chevrons came 7 units apart (found by the punctuation gap test) | They keep about 60 units apart in every weight |

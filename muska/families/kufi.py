@@ -111,12 +111,15 @@ class G(base.G):
         self.ring(P, w)
 
     def jl(self, x, ext=None):
+        """Set the left joining edge; returns where the stroke ends: a
+        little past the edge (cv.OVERLAP), under the neighbour's stroke."""
         self.edge_l = x - (ext if ext is not None else self.p.h + JV)
-        return self.edge_l
+        return self.edge_l - cv.OVERLAP
 
     def jr(self, x, ext=None):
+        """Set the right joining edge; returns where the stroke ends."""
         self.edge_r = x + (ext if ext is not None else self.p.h + JV)
-        return self.edge_r
+        return self.edge_r + cv.OVERLAP
 
     def _result(self):
         key = (len(self._items), len(self._fixed), self.edge_l, self.edge_r)
@@ -135,12 +138,13 @@ class G(base.G):
         return self._cache[1], self._cache[2]
 
     def _is_join(self, E, d):
-        """Does an open end at E (going out along d) sit on a joining edge?"""
+        """Does an open end at E (going out along d) end a joining stroke?
+        Joining strokes run cv.OVERLAP past the edge."""
         if abs(d[1]) > 1e-6:
             return False
-        if d[0] < 0 and self.edge_l is not None and abs(E[0] - self.edge_l) < 0.5:
+        if d[0] < 0 and self.edge_l is not None and abs(E[0] - (self.edge_l - cv.OVERLAP)) < 0.5:
             return True
-        return d[0] > 0 and self.edge_r is not None and abs(E[0] - self.edge_r) < 0.5
+        return d[0] > 0 and self.edge_r is not None and abs(E[0] - (self.edge_r + cv.OVERLAP)) < 0.5
 
     def _ends(self, items):
         """For every open stroke, both ends: (at_start, kind, E, d, X, half)

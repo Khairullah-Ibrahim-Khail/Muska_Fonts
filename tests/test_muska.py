@@ -27,6 +27,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 from muska import checks, glyphset
+from muska import curves as cv
 from muska import pashto as ps
 from muska.families import FAMILIES, file_name, is_static
 
@@ -194,24 +195,33 @@ def test_decorations_clear_of_their_letter(family, weight, style, value):
 
 @pytest.mark.parametrize("family,weight,style,value", MASTERS, ids=MASTER_IDS)
 def test_joining_strokes_meet_the_edges(family, weight, style, value):
+    """On a joining side the baseline stroke (y 0..S) runs exactly
+    cv.OVERLAP past the edge, so neighbours overlap and no seam shows; no
+    other ink goes past the edge."""
     S = FAMS[family].Params(value).S
+    ov = cv.OVERLAP
     problems = []
     for g in glyphs(family, value).values():
         body = [p for c, t in zip(g.contours, g.tags) if t == "body" for p in c]
         if not body:
             continue
-        for side, x_edge, wanted in (("left", 0, joins_left(g.name)),
-                                     ("right", g.advance, joins_right(g.name))):
+        for side, x_edge, out, wanted in (("left", 0, -1, joins_left(g.name)),
+                                          ("right", g.advance, 1, joins_right(g.name))):
+            x_end = x_edge + out * ov
+            past = [p for p in body if (p[0] - x_edge) * out > 1]
             if not wanted:
+                if past:
+                    problems.append((g.name, side, "ink past a non-joining edge"))
                 continue
-            ys = [p[1] for p in body if abs(p[0] - x_edge) <= 1]
+            ys = [p[1] for p in body if abs(p[0] - x_end) <= 1]
             if not ys or min(ys) > 1 or max(ys) < S - 1:
-                problems.append((g.name, side, "edge stroke y", (min(ys), max(ys)) if ys else None))
-            xs = [p[0] for p in body]
-            if side == "left" and min(xs) < -1:
-                problems.append((g.name, side, "ink beyond the edge", min(xs)))
-            if side == "right" and max(xs) > g.advance + 1:
-                problems.append((g.name, side, "ink beyond the edge", max(xs) - g.advance))
+                problems.append((g.name, side, "stroke end y", (min(ys), max(ys)) if ys else None))
+            far = [p for p in past if (p[0] - x_end) * out > 1]
+            if far:
+                problems.append((g.name, side, "ink beyond the overlap", far[0][:2]))
+            tall = [p for p in past if p[1] < -1 or p[1] > S + 1]
+            if tall:
+                problems.append((g.name, side, "not a baseline stroke past the edge", tall[0][:2]))
     assert not problems, problems[:30]
 
 
@@ -265,6 +275,26 @@ def pair_texts():
                 yield ctx % (a, b)
 
 
+def join_overlap_outside_band(left, right, shift, S):
+    """Ink shared by two joined letters (the right one at the origin, the
+    left one moved by shift), apart from the band where their joining
+    strokes overlap on purpose: x within cv.OVERLAP of the joint (the right
+    letter's left edge, x = 0) and y from 0 to S."""
+    import pathops
+    a = checks.to_path(left, *shift)
+    b = checks.to_path(right)
+    both = pathops.op(a, b, pathops.PathOp.INTERSECTION, fix_winding=True,
+                      keep_starting_points=False)
+    band = pathops.Path()
+    pen = band.getPen()
+    ov = cv.OVERLAP + 0.5
+    pen.moveTo((-ov, -0.5)); pen.lineTo((ov, -0.5)); pen.lineTo((ov, S + 0.5))
+    pen.lineTo((-ov, S + 0.5)); pen.closePath()
+    rest = pathops.op(both, band, pathops.PathOp.DIFFERENCE, fix_winding=True,
+                      keep_starting_points=False)
+    return abs(rest.area)
+
+
 def spacing_problems(family, weight, value, texts):
     problems = []
     seen = set()
@@ -285,7 +315,10 @@ def spacing_problems(family, weight, value, texts):
                     L, R = glyphs(family, value)[lname], glyphs(family, value)[rname]
                     lb = [c for c, t in zip(L.contours, L.tags) if t == "body"]
                     rb = [c for c, t in zip(R.contours, R.tags) if t == "body"]
-                    area = checks.overlap_area(lb, rb, shift, (0, 0))
+                    # the joining strokes overlap by design (cv.OVERLAP each way,
+                    # on the baseline at the joint): leave that band out
+                    S = FAMS[family].Params(value).S
+                    area = join_overlap_outside_band(lb, rb, shift, S)
                     if area > 2:
                         problems.append((text, lname, rname, "joined bodies overlap", round(area)))
                     for a_name, b_name, sgn in ((lname, rname, 1), (rname, lname, -1)):
