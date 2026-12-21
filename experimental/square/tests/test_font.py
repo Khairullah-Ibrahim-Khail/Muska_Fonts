@@ -159,8 +159,9 @@ def test_variable_axis_and_instances(VF):
 def test_static_naming(path):
     font = TTFont(path)
     family, style = path.stem.split("-")
+    family += " Prototype"            # prototypes are named apart (see build.py)
     name = font["name"]
-    assert name.getDebugName(6) == path.stem
+    assert name.getDebugName(6) == family.replace(" ", "") + "-" + style
     assert font["OS/2"].usWeightClass == {"Light": 300, "Regular": 400, "Medium": 500,
                                           "SemiBold": 600, "Bold": 700}[style]
     if style in ("Regular", "Bold"):

@@ -11,6 +11,7 @@ from an existing font.
 | **Muska** | موسکا | Modern Naskh structure, one stroke width, softly squared curves | reviewed ([log](docs/review/muska.md)) |
 | **Muska Kufi** | موسکا کوفي | Square Kufi on a strict grid: right angles, flat ends, square dots | reviewed ([log](docs/review/kufi.md)) |
 | **Muska Inline** | موسکا کرښې | Display: every stroke drawn as three parallel lines, round corners, framed square dots | reviewed ([log](docs/review/inline.md)) |
+| **Rana** | رڼا | High contrast, Thin to Black: heavy horizontals, fine verticals, pointed ends, diamond dots, rings that hang from the stroke | reviewed ([log](docs/review/rana.md)) |
 
 More families will be added one at a time. Each one has its own skeleton and
 its own pen, and each one goes through the same tests and visual review.
@@ -21,7 +22,8 @@ Every family has:
 - the لا ligature, the harakat (zwar, zer, pesh, jazm, shadd, tanween) with
   stacking, and Pashto punctuation
 - Pashto ۰–۹ and Arabic ٠–٩ digits (tabular)
-- weights from Light to Bold, one variable font, and WOFF2 web fonts
+- weights from Light to Bold (Rana: nine weights, Thin to Black), one
+  variable font, and WOFF2 web fonts
   (Muska Inline merges the strokes of each letter into one shape, so its five
   weights are built as separate static fonts, with no variable font)
 
@@ -32,7 +34,8 @@ fonts/<Family>/ttf/        install these on Windows, macOS or Linux
 fonts/<Family>/variable/   one file with every weight
 fonts/<Family>/webfonts/   WOFF2 for websites
 index.html                 showcase: every family, every weight, a type tester
-experimental/square/       the first six square experiments (kept for reference)
+experimental/square/       the first six square prototypes (kept for reference;
+                           installed names end in "Prototype")
 ```
 
 ## Build and test
@@ -63,6 +66,7 @@ The tests check:
 
 ```
 muska/curves.py      the stroke engine (centre-line paths -> outlines)
+muska/pen.py         the contrast pen of Rana (width follows direction)
 muska/pashto.py      the shared Pashto letter table (forms, dots, marks)
 muska/glyphset.py    builds every glyph of a family at one weight
 muska/features.py    OpenType joining, ligature and mark rules

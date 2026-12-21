@@ -1,7 +1,7 @@
 """Every family of the collection, in showcase order."""
-from . import muska, kufi, inline
+from . import muska, kufi, inline, rana
 
-FAMILIES = [muska, kufi, inline]
+FAMILIES = [muska, kufi, inline, rana]
 
 
 def file_name(fam):

@@ -3,6 +3,11 @@
     .venv/Scripts/python build.py              # every family
     .venv/Scripts/python build.py Muska Rana  # only these
 
+These are prototypes, kept for reference. Their fonts are named
+"<F> Prototype" (PostScript "<F>Prototype-<Style>"), so they never clash with
+the finished families of the same name; their folders and file names are
+unchanged.
+
 Output, for each family F:
     fonts/F/variable/F[wght].ttf   one file with every weight from 300 to 700
     fonts/F/ttf/F-<Style>.ttf      static weights for desktop apps
@@ -64,7 +69,13 @@ def vertical_metrics(glyph_sets):
     return asc, desc
 
 
+def names_of(family):
+    """Installed names of a prototype: (family name, PostScript base)."""
+    return family + " Prototype", family + "Prototype"
+
+
 def make_master(family, glyphs, fea, weight, style, asc, desc):
+    family, ps = names_of(family)
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder([g.name for g in glyphs])
     fb.setupCharacterMap({u: g.name for g in glyphs for u in g.unicodes})
@@ -76,9 +87,9 @@ def make_master(family, glyphs, fea, weight, style, asc, desc):
         "copyright": COPYRIGHT,
         "familyName": family,
         "styleName": style,
-        "uniqueFontIdentifier": "%s;%s-%s" % (VERSION, family, style),
+        "uniqueFontIdentifier": "%s;%s-%s" % (VERSION, ps, style),
         "fullName": "%s %s" % (family, style),
-        "psName": "%s-%s" % (family, style),
+        "psName": "%s-%s" % (ps, style),
         "version": "Version %s" % VERSION,
     })
     fb.setupOS2(
@@ -97,6 +108,7 @@ def make_master(family, glyphs, fea, weight, style, asc, desc):
 
 def set_static_names(font, family, style, weight):
     """Regular and Bold share the family name; other weights get their own."""
+    family, ps = names_of(family)
     ribbi = style in ("Regular", "Bold")
     name = font["name"]
     for nid in (1, 2, 3, 4, 6, 16, 17, 25):
@@ -104,9 +116,9 @@ def set_static_names(font, family, style, weight):
     entries = {
         1: family if ribbi else "%s %s" % (family, style),
         2: style if ribbi else "Regular",
-        3: "%s;%s-%s" % (VERSION, family, style),
+        3: "%s;%s-%s" % (VERSION, ps, style),
         4: "%s %s" % (family, style),
-        6: "%s-%s" % (family, style),
+        6: "%s-%s" % (ps, style),
     }
     if not ribbi:
         entries[16], entries[17] = family, style
@@ -146,13 +158,13 @@ def build_family(style_cls):
         make_master(family, glyphs, fea, weight, style, asc, desc).save(path)
         src = SourceDescriptor()
         src.path, src.location = str(path), {"Weight": weight}
-        src.familyName, src.styleName = family, style
+        src.familyName, src.styleName = names_of(family)[0], style
         doc.addSource(src)
     for weight, style in INSTANCES:
         inst = InstanceDescriptor()
         inst.location = {"Weight": weight}
-        inst.familyName, inst.styleName = family, style
-        inst.postScriptFontName = "%s-%s" % (family, style)
+        inst.familyName, inst.styleName = names_of(family)[0], style
+        inst.postScriptFontName = "%s-%s" % (names_of(family)[1], style)
         doc.addInstance(inst)
 
     vf, _, _ = varLib.build(doc)
@@ -163,7 +175,7 @@ def build_family(style_cls):
         dict(value=600, name="SemiBold"),
         dict(value=700, name="Bold"),
     ])], elidedFallbackName="Regular")
-    vf["name"].setName(family, 25, 3, 1, 0x409)
+    vf["name"].setName(names_of(family)[1], 25, 3, 1, 0x409)
     glyf = vf["glyf"]
     for gname in vf.getGlyphOrder():  # strokes overlap on purpose: tell renderers
         g = glyf[gname]
