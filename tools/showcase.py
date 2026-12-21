@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from muska import pashto  # noqa: E402
-from muska.families import FAMILIES  # noqa: E402
+from muska.families import FAMILIES, file_name  # noqa: E402
 
 ZWJ = "\u200d"
 NON_JOIN_LEFT = set("اآأإدډذرړزژږوۀؤۍ")
@@ -36,6 +36,7 @@ def forms(ch):
 
 def family_section(fam, i):
     F = fam.FAMILY
+    P = file_name(fam)
     weights = [w for w, _ in fam.INSTANCES]
     lo, hi = min(weights), max(weights)
     weight_rows = "".join(
@@ -46,9 +47,9 @@ def family_section(fam, i):
         "<div class=lc>" + "".join(f"<span>{t}</span>" for t in forms(ch)) + "</div>"
         for ch in ALPHABET)
     files = "".join(
-        f"<a href='fonts/{F}/ttf/{F}-{name}.ttf'>{name}.ttf</a>" for _, name in fam.INSTANCES)
+        f"<a href='fonts/{P}/ttf/{P}-{name}.ttf'>{name}.ttf</a>" for _, name in fam.INSTANCES)
     return f"""
-<section class=fam id='{F}' style="--f:'{F}'">
+<section class=fam id='{P}' style="--f:'{F}'">
   <header>
     <div class=num>{i:02d}</div>
     <div><h2>{F}</h2><p class=meta>{html.escape(fam.DESCRIPTION)}</p></div>
@@ -66,16 +67,16 @@ def family_section(fam, i):
   <h3>Digits and punctuation</h3><div class=digits>{DIGITS} ، ؛ ؟ « » ( ) !</div>
   <h3>Harakat</h3><div class=digits>بَ بِ بُ بّ بْ بً بٍ بٌ — مُسکا — پَښتو</div>
   <p class=files>Download: {files}
-     <a href='fonts/{F}/variable/{F}[wght].ttf'>variable</a></p>
+     <a href='fonts/{P}/variable/{P}[wght].ttf'>variable</a></p>
 </section>"""
 
 
 def main():
     faces = "".join(
-        f"@font-face{{font-family:'{f.FAMILY}';src:url('fonts/{f.FAMILY}/variable/{f.FAMILY}[wght].ttf');"
+        f"@font-face{{font-family:'{f.FAMILY}';src:url('fonts/{file_name(f)}/variable/{file_name(f)}[wght].ttf');"
         f"font-weight:{min(w for w, _ in f.INSTANCES)} {max(w for w, _ in f.INSTANCES)}}}\n"
         for f in FAMILIES)
-    nav = "".join(f"<a href='#{f.FAMILY}' style=\"font-family:'{f.FAMILY}'\">{f.PASHTO}<small>{f.FAMILY}</small></a>"
+    nav = "".join(f"<a href='#{file_name(f)}' style=\"font-family:'{f.FAMILY}'\">{f.PASHTO}<small>{f.FAMILY}</small></a>"
                   for f in FAMILIES)
     sections = "".join(family_section(f, i + 1) for i, f in enumerate(FAMILIES))
     first = FAMILIES[0].FAMILY

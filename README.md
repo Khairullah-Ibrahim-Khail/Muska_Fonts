@@ -9,6 +9,7 @@ from an existing font.
 | Family | Pashto | Style | State |
 |---|---|---|---|
 | **Muska** | موسکا | Modern Naskh structure, one stroke width, softly squared curves | reviewed ([log](docs/review/muska.md)) |
+| **Muska Kufi** | موسکا کوفي | Square Kufi on a strict grid: right angles, flat ends, square dots | reviewed ([log](docs/review/kufi.md)) |
 
 More families will be added one at a time. Each one has its own skeleton and
 its own pen, and each one goes through the same tests and visual review.
@@ -37,7 +38,7 @@ experimental/square/       the first six square experiments (kept for reference)
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 .venv/Scripts/python build.py            # every family
-.venv/Scripts/python build.py Muska      # one family
+.venv/Scripts/python build.py MuskaKufi  # one family (name without spaces)
 .venv/Scripts/python -m pytest -q        # the whole test suite
 ```
 

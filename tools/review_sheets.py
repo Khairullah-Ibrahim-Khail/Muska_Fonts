@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from muska.families import FAMILIES  # noqa: E402
+from muska.families import FAMILIES, file_name  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ZWJ = "&zwj;"
@@ -36,7 +36,8 @@ def forms(ch):
 
 def sheet(fam, letters):
     weights = [w for w, _, _ in fam.MASTERS]
-    url = (ROOT / "fonts" / fam.FAMILY / "variable" / ("%s[wght].ttf" % fam.FAMILY)).as_uri()
+    ps = file_name(fam)
+    url = (ROOT / "fonts" / ps / "variable" / ("%s[wght].ttf" % ps)).as_uri()
     rows = []
     for ch in letters.split():
         cells = []
@@ -57,8 +58,8 @@ th{font:12px sans-serif;color:#666}
 
 
 def main(family):
-    fam = next(f for f in FAMILIES if f.FAMILY == family)
-    out = ROOT / "build" / "review" / family
+    fam = next(f for f in FAMILIES if family in (f.FAMILY, file_name(f)))
+    out = ROOT / "build" / "review" / file_name(fam)
     out.mkdir(parents=True, exist_ok=True)
     for name, letters in GROUPS.items():
         (out / (name + ".html")).write_text(sheet(fam, letters), encoding="utf-8")

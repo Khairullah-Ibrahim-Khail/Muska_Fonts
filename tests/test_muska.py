@@ -24,7 +24,7 @@ from fontTools.ttLib import TTFont
 
 from muska import checks, glyphset
 from muska import pashto as ps
-from muska.families import FAMILIES
+from muska.families import FAMILIES, file_name
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMS = {f.FAMILY: f for f in FAMILIES}
@@ -48,7 +48,8 @@ SENTENCES = [
 
 
 def vf_path(family):
-    return ROOT / "fonts" / family / "variable" / ("%s[wght].ttf" % family)
+    ps = file_name(FAMS[family])
+    return ROOT / "fonts" / ps / "variable" / ("%s[wght].ttf" % ps)
 
 
 @functools.lru_cache(maxsize=None)
@@ -325,14 +326,15 @@ def test_font_files_exist_and_are_named(family):
     fam = FAMS[family]
     assert vf_path(family).exists()
     for weight, style in fam.INSTANCES:
-        path = ROOT / "fonts" / family / "ttf" / ("%s-%s.ttf" % (family, style))
+        ps = file_name(fam)
+        path = ROOT / "fonts" / ps / "ttf" / ("%s-%s.ttf" % (ps, style))
         assert path.exists(), path
         f = TTFont(path)
         name = f["name"]
         assert name.getDebugName(4) == "%s %s" % (family, style)
         assert f["OS/2"].usWeightClass == weight
         assert f["OS/2"].fsType == 0
-    n_web = len(list((ROOT / "fonts" / family / "webfonts").glob("*.woff2")))
+    n_web = len(list((ROOT / "fonts" / file_name(fam) / "webfonts").glob("*.woff2")))
     assert n_web == len(fam.INSTANCES) + 1
 
 

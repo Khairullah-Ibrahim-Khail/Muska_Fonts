@@ -25,7 +25,7 @@ from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib import instancer
 
 from muska import features, glyphset, kerning
-from muska.families import FAMILIES
+from muska.families import FAMILIES, file_name
 
 VERSION = "1.000"
 COPYRIGHT = "Copyright 2026 The Muska Project Authors"
@@ -64,7 +64,7 @@ def vertical_metrics(glyph_sets):
     return asc, desc
 
 
-def make_master(family, glyphs, fea, weight, style, asc, desc):
+def make_master(family, ps, glyphs, fea, weight, style, asc, desc):
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder([g.name for g in glyphs])
     fb.setupCharacterMap({u: g.name for g in glyphs for u in g.unicodes})
@@ -76,9 +76,9 @@ def make_master(family, glyphs, fea, weight, style, asc, desc):
         "copyright": COPYRIGHT,
         "familyName": family,
         "styleName": style,
-        "uniqueFontIdentifier": "%s;%s-%s" % (VERSION, family, style),
+        "uniqueFontIdentifier": "%s;%s-%s" % (VERSION, ps, style),
         "fullName": "%s %s" % (family, style),
-        "psName": "%s-%s" % (family, style),
+        "psName": "%s-%s" % (ps, style),
         "version": "Version %s" % VERSION,
     })
     fb.setupOS2(
@@ -95,7 +95,7 @@ def make_master(family, glyphs, fea, weight, style, asc, desc):
     return font
 
 
-def set_static_names(font, family, style, weight):
+def set_static_names(font, family, ps, style, weight):
     """Regular and Bold share the family name; other weights get their own."""
     ribbi = style in ("Regular", "Bold")
     name = font["name"]
@@ -104,9 +104,9 @@ def set_static_names(font, family, style, weight):
     entries = {
         1: family if ribbi else "%s %s" % (family, style),
         2: style if ribbi else "Regular",
-        3: "%s;%s-%s" % (VERSION, family, style),
+        3: "%s;%s-%s" % (VERSION, ps, style),
         4: "%s %s" % (family, style),
-        6: "%s-%s" % (family, style),
+        6: "%s-%s" % (ps, style),
     }
     if not ribbi:
         entries[16], entries[17] = family, style
@@ -122,13 +122,14 @@ def set_static_names(font, family, style, weight):
 
 def build_family(fam):
     family = fam.FAMILY
+    ps = file_name(fam)                # no spaces: files and PostScript names
     masters, instances = fam.MASTERS, fam.INSTANCES
-    out = FONTS / family
+    out = FONTS / ps
     if out.exists():
         shutil.rmtree(out)
     for sub in ("variable", "ttf", "webfonts"):
         (out / sub).mkdir(parents=True)
-    work = BUILD / family
+    work = BUILD / ps
     work.mkdir(parents=True, exist_ok=True)
 
     glyph_sets = [glyphset.build(fam, value) for _, _, value in masters]
@@ -146,9 +147,9 @@ def build_family(fam):
     used = sorted({pair for k in kerns for pair, v in k.items() if v})
     for (weight, style, _), glyphs, k in zip(masters, glyph_sets, kerns):
         fea = features.build_fea(glyphs, {pair: k[pair] for pair in used})
-        (work / ("%s-%s.fea" % (family, style))).write_text(fea, encoding="utf-8")
-        path = work / ("%s-%s-master.ttf" % (family, style))
-        make_master(family, glyphs, fea, weight, style, asc, desc).save(path)
+        (work / ("%s-%s.fea" % (ps, style))).write_text(fea, encoding="utf-8")
+        path = work / ("%s-%s-master.ttf" % (ps, style))
+        make_master(family, ps, glyphs, fea, weight, style, asc, desc).save(path)
         src = SourceDescriptor()
         src.path, src.location = str(path), {"Weight": weight}
         src.familyName, src.styleName = family, style
@@ -157,7 +158,7 @@ def build_family(fam):
         inst = InstanceDescriptor()
         inst.location = {"Weight": weight}
         inst.familyName, inst.styleName = family, style
-        inst.postScriptFontName = "%s-%s" % (family, style)
+        inst.postScriptFontName = "%s-%s" % (ps, style)
         doc.addInstance(inst)
 
     vf, _, _ = varLib.build(doc)
@@ -170,21 +171,21 @@ def build_family(fam):
                 v["linkedValue"] = 700
         values.append(v)
     buildStatTable(vf, [dict(tag="wght", name="Weight", values=values)], elidedFallbackName="Regular")
-    vf["name"].setName(family, 25, 3, 1, 0x409)
+    vf["name"].setName(ps, 25, 3, 1, 0x409)
     glyf = vf["glyf"]
     for gname in vf.getGlyphOrder():  # strokes overlap on purpose: tell renderers
         g = glyf[gname]
         if g.numberOfContours > 0:
             g.flags[0] |= flagOverlapSimple
-    vf_path = out / "variable" / ("%s[wght].ttf" % family)
+    vf_path = out / "variable" / ("%s[wght].ttf" % ps)
     vf.save(vf_path)
 
     outputs = [vf_path]
     for weight, style in instances:
         f = instancer.instantiateVariableFont(
             TTFont(vf_path), {"wght": weight}, overlap=instancer.OverlapMode.REMOVE)
-        set_static_names(f, family, style, weight)
-        path = out / "ttf" / ("%s-%s.ttf" % (family, style))
+        set_static_names(f, family, ps, style, weight)
+        path = out / "ttf" / ("%s-%s.ttf" % (ps, style))
         f.save(path)
         outputs.append(path)
     for path in outputs:
@@ -198,7 +199,7 @@ def main(names):
     if BUILD.exists():
         shutil.rmtree(BUILD)
     for fam in FAMILIES:
-        if not names or fam.FAMILY in names:
+        if not names or fam.FAMILY in names or file_name(fam) in names:
             build_family(fam)
 
 
