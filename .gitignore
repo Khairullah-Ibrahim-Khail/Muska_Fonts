@@ -1,0 +1,7 @@
+.venv/
+build/
+__pycache__/
+.pytest_cache/
+# style reference images (other designers' work: kept locally, never published)
+/*.png
+/*.jpg

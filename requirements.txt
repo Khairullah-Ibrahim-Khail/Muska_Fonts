@@ -1,0 +1,8 @@
+fonttools>=4.61
+skia-pathops>=0.8
+brotli>=1.1
+uharfbuzz>=0.40
+pytest>=8
+numpy>=2
+scipy>=1.13
+pillow>=10

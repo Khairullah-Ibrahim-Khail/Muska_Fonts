@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ps" dir="rtl">
+<meta charset="utf-8">
+<title>Letter forms check</title>
+<style id="face"></style>
+<style>
+  body { margin: 12px; font-family: F; background: #fff; color: #111; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  table { border-collapse: collapse; }
+  td { font-size: var(--fs, 40px); padding: 2px 10px; border: 1px solid #ddd; text-align: center; line-height: 1.55; }
+  td.ref { font-family: "Segoe UI"; font-size: calc(var(--fs, 40px) * 0.6); color: #888; }
+  td.cp { font: 10px monospace; color: #999; direction: ltr; }
+  .w { font-weight: var(--w, 400); }
+</style>
+<body>
+<div class="wrap" id="out"></div>
+<script>
+  const letters = "ا آ أ إ ب پ ت ټ ث ج ځ چ څ ح خ د ډ ذ ر ړ ز ږ ژ س ش ښ ص ض ط ظ ع غ ف ق ک ګ گ ل م ن ڼ و ؤ ه ي ې ی ۍ ئ ء".split(" ");
+  const Z = "\u200d";
+  const params = new URLSearchParams(location.search);
+  const fam = params.get("f") || "Muska";
+  document.getElementById("face").textContent =
+    `@font-face{font-family:F;src:url("../fonts/${fam}/webfonts/${fam}[wght].woff2") format("woff2");font-weight:300 700;}`;
+  document.title = fam + " — letter forms";
+  document.body.style.setProperty("--w", params.get("w") || 400);
+  const size = params.get("size"); if (size) document.documentElement.style.setProperty("--fs", size + "px");
+  const from = +(params.get("from") || 0), to = +(params.get("to") || letters.length);
+  const pick = letters.slice(from, to);
+  const cols = +(params.get("cols") || 3), per = Math.ceil(pick.length / cols);
+  for (let c = 0; c < cols; c++) {
+    const t = document.createElement("table");
+    for (const L of pick.slice(c * per, (c + 1) * per)) {
+      const tr = t.insertRow();
+      for (const s of [L, L + Z, Z + L + Z, Z + L]) { const td = tr.insertCell(); td.className = "w"; td.textContent = s; }
+      const r = tr.insertCell(); r.className = "ref"; r.textContent = L;
+      const cp = tr.insertCell(); cp.className = "cp"; cp.textContent = "U+" + L.codePointAt(0).toString(16).toUpperCase();
+    }
+    document.getElementById("out").appendChild(t);
+  }
+</script>
+</body>
+</html>

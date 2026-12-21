@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimen</title>
+<style id="face"></style>
+<style>
+  :root { --ink: #16181d; --paper: #f4f1ea; --muted: #6f6a60; --rule: #d9d3c7; --accent: #b4462b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: F, sans-serif; }
+  .latin { font-family: "Segoe UI", system-ui, sans-serif; direction: ltr; }
+  nav { padding: 14px 64px; font-size: 13px; border-bottom: 1px solid var(--rule); display: flex; gap: 18px; flex-wrap: wrap; }
+  nav a { color: var(--muted); text-decoration: none; } nav a.on { color: var(--accent); font-weight: 600; }
+  header { padding: 40px 64px 32px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; }
+  header h1 { margin: 0; font-size: 168px; line-height: 1.15; font-weight: 700; }
+  header .meta { font-size: 14px; color: var(--muted); line-height: 1.7; text-align: left; }
+  header .meta b { color: var(--ink); font-size: 26px; display: block; }
+  section { padding: 32px 64px; border-bottom: 1px solid var(--rule); }
+  .label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .alphabet { font-size: 64px; line-height: 1.7; word-spacing: .18em; }
+  .words { font-size: 72px; line-height: 1.6; display: flex; flex-wrap: wrap; gap: 8px 48px; }
+  .weights div:not(.label) { font-size: 60px; line-height: 1.55; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  .weights span.latin { font-size: 13px; color: var(--muted); }
+  .text { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .text p { margin: 0; font-size: 26px; line-height: 1.9; }
+  .text p.big { font-size: 40px; line-height: 1.7; }
+  .digits { font-size: 72px; line-height: 1.5; display: flex; gap: 56px; flex-wrap: wrap; }
+  .digits small { font-size: 40px; color: var(--muted); }
+  .harakat { font-size: 72px; line-height: 2; }
+  .lat { font-size: 48px; line-height: 1.5; direction: ltr; text-align: left; }
+  .dark { background: var(--ink); color: var(--paper); }
+  .dark .label { color: #a59f93; }
+  .play { display: flex; gap: 24px; align-items: center; margin-bottom: 18px; }
+  .play label { font-size: 13px; color: #cfc9bd; display: flex; gap: 10px; align-items: center; }
+  #tester { font-size: 64px; line-height: 1.6; outline: none; min-height: 1.6em; }
+</style>
+</head>
+<body>
+<nav class="latin" id="nav"></nav>
+<header>
+  <h1 id="title"></h1>
+  <div class="meta latin" id="meta"></div>
+</header>
+
+<section>
+  <div class="label latin">Pashto alphabet</div>
+  <div class="alphabet">ا ب پ ت ټ ث ج ځ چ څ ح خ د ډ ذ ر ړ ز ږ ژ س ش ښ ص ض ط ظ ع غ ف ق ک ګ ل م ن ڼ و ه ي ې ی ۍ ئ</div>
+</section>
+
+<section>
+  <div class="label latin">Words</div>
+  <div class="words">
+    <span>پښتو</span><span>ښوونځی</span><span>ډوډۍ</span><span>ځوان</span><span>څښتن</span>
+    <span>ږیره</span><span>ټولګی</span><span>ژوند</span><span>لېونی</span><span>پوهنتون</span>
+    <span>کتاب</span><span>لغمان</span><span>ننګرهار</span><span>کندهار</span><span>کابل</span>
+  </div>
+</section>
+
+<section class="weights">
+  <div class="label latin">Weights</div>
+  <div style="font-weight:300"><span>زما ګران هېواد افغانستان دی</span><span class="latin">Light 300</span></div>
+  <div style="font-weight:400"><span>زما ګران هېواد افغانستان دی</span><span class="latin">Regular 400</span></div>
+  <div style="font-weight:500"><span>زما ګران هېواد افغانستان دی</span><span class="latin">Medium 500</span></div>
+  <div style="font-weight:600"><span>زما ګران هېواد افغانستان دی</span><span class="latin">SemiBold 600</span></div>
+  <div style="font-weight:700"><span>زما ګران هېواد افغانستان دی</span><span class="latin">Bold 700</span></div>
+</section>
+
+<section>
+  <div class="label latin">Text</div>
+  <div class="text">
+    <p class="big">علم رڼا ده او جهل تیاره ده.</p>
+    <p>ماشومان په ښوونځي کې لوست کوي. ښه راغلاست! مننه، ډېر ښه. زما ګران هېواد افغانستان دی. علم رڼا ده او جهل تیاره ده. پښتو ژبه، ښوونځی، پوهنتون، کتاب، ټولګی او ډوډۍ.</p>
+  </div>
+</section>
+
+<section>
+  <div class="label latin">Digits, harakat, punctuation</div>
+  <div class="digits"><span>۰۱۲۳۴۵۶۷۸۹</span><span>۱۴۰۵</span><small>٠١٢٣٤٥٦٧٨٩</small><small dir="ltr">0123456789</small></div>
+  <div class="harakat">کِتَاب · مُحَمَّد · سْ · بً · بٌ · بٍ · ؟ ، ؛ ٪ « »</div>
+</section>
+
+<section>
+  <div class="label latin">Latin</div>
+  <div class="lat">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>The quick brown fox jumps over the lazy dog. 2026, Kabul!</div>
+</section>
+
+<section class="dark">
+  <div class="label latin">Type tester — click and type</div>
+  <div class="play latin">
+    <label>Weight <input id="w" type="range" min="300" max="700" value="400"></label>
+    <label>Size <input id="s" type="range" min="16" max="160" value="64"></label>
+  </div>
+  <div id="tester" contenteditable="true" spellcheck="false">ښه راغلاست</div>
+</section>
+
+<script>
+  const FAM = { Muska: ["موسکا", "smile — the main square family"], Spogmai: ["سپوږمۍ", "moon — soft and round"],
+    Almas: ["الماس", "diamond — cut like a gem"], Rana: ["رڼا", "light — elegant contrast"],
+    Ghar: ["غر", "mountain — strong and cut"], Storay: ["ستوری", "star — points of light"] };
+  const f = new URLSearchParams(location.search).get("f") || "Muska";
+  document.getElementById("face").textContent =
+    `@font-face{font-family:F;src:url("../fonts/${f}/webfonts/${f}[wght].woff2") format("woff2");font-weight:300 700;}`;
+  document.title = f + " — Pashto typeface";
+  document.getElementById("title").textContent = FAM[f][0];
+  document.getElementById("meta").innerHTML = `<b>${f}</b>${FAM[f][1]}<br>v0.200 · 5 weights · variable 300–700<br>Pashto, Arabic and Latin digits · square Latin`;
+  document.getElementById("nav").innerHTML = `<a href="index.html">← All families</a>` +
+    Object.keys(FAM).map(k => `<a href="family.html?f=${k}" class="${k === f ? "on" : ""}">${k}</a>`).join("") +
+    `<a href="forms.html?f=${f}">Letter forms</a>`;
+  const t = document.getElementById("tester");
+  document.getElementById("w").oninput = e => t.style.fontWeight = e.target.value;
+  document.getElementById("s").oninput = e => t.style.fontSize = e.target.value + "px";
+</script>
+</body>
+</html>

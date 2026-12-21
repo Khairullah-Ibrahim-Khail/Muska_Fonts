@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pashto Type Collection — six families</title>
+<style id="faces"></style>
+<style>
+  :root { --ink: #15171c; --paper: #f3f0e8; --card: #fbfaf6; --muted: #6f6a60; --rule: #ddd6c8; --accent: #b4462b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; }
+  .ltr { direction: ltr; text-align: left; }
+  header { padding: 48px 56px 28px; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; border-bottom: 1px solid var(--rule); }
+  header h1 { margin: 0; font: 700 120px/1.15 Muska; }
+  header .intro { max-width: 520px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+  header .intro b { color: var(--ink); font-size: 26px; display: block; margin-bottom: 6px; font-weight: 600; }
+  .controls { position: sticky; top: 0; z-index: 5; background: var(--ink); color: var(--paper); padding: 14px 56px; display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  .controls input[type=text] { flex: 1; min-width: 280px; font: 22px Muska; padding: 6px 12px; border: 0; border-radius: 4px; direction: rtl; }
+  .controls label { font-size: 13px; display: flex; gap: 10px; align-items: center; color: #cfc9bd; }
+  main { padding: 28px 56px 60px; display: grid; gap: 24px; }
+  .fam { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+  .fam .top { display: grid; grid-template-columns: 1fr 300px; border-bottom: 1px solid var(--rule); }
+  .fam .name { padding: 22px 30px 10px; font-size: 104px; line-height: 1.3; font-weight: 700; }
+  .fam .info { padding: 24px 28px; border-right: 1px solid var(--rule); font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .fam .info b { display: block; color: var(--ink); font-size: 26px; font-weight: 600; }
+  .fam .info a { color: var(--accent); text-decoration: none; margin-left: 12px; font-weight: 600; }
+  .fam .sample { padding: 8px 30px 4px; font-size: 54px; line-height: 1.7; }
+  .fam .weights { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--rule); }
+  .fam .weights div { padding: 10px 14px 6px; font-size: 38px; line-height: 1.6; border-left: 1px solid var(--rule); white-space: nowrap; overflow: hidden; }
+  .fam .weights div:last-child { border-left: 0; }
+  .fam .weights small { display: block; font: 11px "Segoe UI", sans-serif; color: var(--muted); direction: ltr; text-align: left; }
+  .fam .alpha { padding: 10px 30px; font-size: 34px; line-height: 1.8; border-top: 1px solid var(--rule); word-spacing: .12em; }
+  .fam .latin { padding: 10px 30px 16px; font-size: 30px; line-height: 1.5; border-top: 1px solid var(--rule); }
+  .fam .files { padding: 12px 30px; border-top: 1px solid var(--rule); font: 12px/1.9 Consolas, monospace; color: var(--muted); background: #f6f3ec; }
+  .fam .files a { color: var(--ink); margin-left: 14px; }
+  .compare { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 30px 20px; }
+  .compare h2, .files-h { font: 600 13px "Segoe UI"; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); direction: ltr; text-align: left; }
+  .compare .row { display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: center; border-top: 1px solid var(--rule); }
+  .compare .row span { font: 14px/1.4 "Segoe UI"; color: var(--muted); direction: ltr; text-align: right; padding-left: 16px; border-left: 1px solid var(--rule); }
+  .compare .row span b { color: var(--ink); font-size: 18px; }
+  .compare .row div { font-size: 64px; line-height: 1.55; }
+  footer { padding: 24px 56px 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>پښتو</h1>
+  <div class="intro ltr"><b>Pashto Type Collection</b>Six square-built Pashto font families from one shared skeleton. Each family has 5 weights (Light 300 → Bold 700), a variable font, web fonts, the full Pashto alphabet with all joining forms, harakat, Pashto, Arabic and Latin digits, and a square Latin alphabet.</div>
+</header>
+
+<div class="controls">
+  <input id="text" type="text" value="ښه راغلاست" aria-label="Sample text">
+  <label class="ltr">Weight <input id="w" type="range" min="300" max="700" value="400"> <output id="wo">400</output></label>
+  <label class="ltr">Size <input id="s" type="range" min="24" max="140" value="64"></label>
+</div>
+
+<main id="main">
+  <section class="compare" id="compare"><h2>All six families, same text</h2></section>
+</main>
+<footer class="ltr">Open a family's <b>Specimen</b> for a type tester and text settings, or <b>Letter forms</b> to see every letter in all four joining forms. Install fonts from <code>fonts/&lt;Family&gt;/ttf/</code>.</footer>
+
+<script>
+  const FAMILIES = [
+    { f: "Muska",  ps: "موسکا",   m: "smile — the main square family", d: "Square corners, one stroke width, square dots" },
+    { f: "Spogmai", ps: "سپوږمۍ", m: "moon — soft and round",       d: "Rounded corners and round dots" },
+    { f: "Almas",   ps: "الماس",  m: "diamond — cut like a gem",     d: "45° cut corners, faceted dots" },
+    { f: "Rana",    ps: "رڼا",    m: "light — elegant contrast",     d: "Thick horizontals, thin verticals, lozenge dots" },
+    { f: "Ghar",    ps: "غر",     m: "mountain — strong and cut",    d: "Stencil cuts at every corner and junction" },
+    { f: "Storay",  ps: "ستوری",  m: "star — points of light",       d: "LED pixel grid of square pixels" },
+  ];
+  const STYLES = ["Light", "Regular", "Medium", "SemiBold", "Bold"];
+  const WEIGHTS = [300, 400, 500, 600, 700];
+  const ALPHA = "ا ب پ ت ټ ث ج ځ چ څ ح خ د ډ ذ ر ړ ز ږ ژ س ش ښ ص ض ط ظ ع غ ف ق ک ګ ل م ن ڼ و ه ي ې ی ۍ ئ";
+  const SAMPLE = "زما ګران هېواد افغانستان دی. علم رڼا ده.";
+
+  document.getElementById("faces").textContent = FAMILIES.map(x =>
+    `@font-face{font-family:"${x.f}";src:url("../fonts/${x.f}/webfonts/${x.f}[wght].woff2") format("woff2");font-weight:300 700;}`).join("\n");
+
+  const main = document.getElementById("main");
+  const compare = document.getElementById("compare");
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+
+  for (const x of FAMILIES) {
+    const row = el("div", "row");
+    row.append(el("span", "", `<b>${x.f}</b><br>${x.ps}`));
+    const t = el("div", "live"); t.style.fontFamily = x.f; row.append(t);
+    compare.append(row);
+
+    const card = el("section", "fam");
+    card.style.fontFamily = x.f;
+    const top = el("div", "top");
+    top.append(el("div", "name", x.ps));
+    top.append(el("div", "info ltr",
+      `<b style="font-family:'Segoe UI'">${x.f}</b>${x.m}<br>${x.d}<br><br>` +
+      `<a href="family.html?f=${x.f}">Specimen →</a><a href="forms.html?f=${x.f}">Letter forms →</a>`));
+    card.append(top);
+    card.append(el("div", "sample live-sample", SAMPLE));
+    const ws = el("div", "weights");
+    STYLES.forEach((s, i) => { const d = el("div", "", `ښه راغلاست<small>${s} ${WEIGHTS[i]}</small>`); d.style.fontWeight = WEIGHTS[i]; ws.append(d); });
+    card.append(ws);
+    card.append(el("div", "alpha", ALPHA));
+    card.append(el("div", "latin ltr", "Pashto Type 0123456789 — The quick brown fox jumps over the lazy dog. ۰۱۲۳۴۵۶۷۸۹"));
+    const files = el("div", "files ltr");
+    files.innerHTML = `variable: <a href="../fonts/${x.f}/variable/${x.f}[wght].ttf">${x.f}[wght].ttf</a><br>static: ` +
+      STYLES.map(s => `<a href="../fonts/${x.f}/ttf/${x.f}-${s}.ttf">${x.f}-${s}.ttf</a>`).join("") +
+      `<br>web: <a href="../fonts/${x.f}/webfonts/">webfonts/ (6 × .woff2)</a>`;
+    card.append(files);
+    main.append(card);
+  }
+
+  const text = document.getElementById("text"), w = document.getElementById("w"), s = document.getElementById("s");
+  function update() {
+    document.querySelectorAll(".live").forEach(e => { e.textContent = text.value; e.style.fontWeight = w.value; e.style.fontSize = s.value + "px"; });
+    document.getElementById("wo").textContent = w.value;
+  }
+  [text, w, s].forEach(i => i.addEventListener("input", update));
+  const q = new URLSearchParams(location.search);
+  if (q.get("text")) text.value = q.get("text");
+  update();
+</script>
+</body>
+</html>
