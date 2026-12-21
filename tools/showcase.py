@@ -67,7 +67,7 @@ def family_section(fam, i):
   <h3>Weights</h3>{weight_rows}
   <h3>Letters in every joining form</h3><div class=letters>{letter_cells}</div>
   <h3>Words</h3><div class=words>{WORDS}</div>
-  <h3>Digits and punctuation</h3><div class=digits>{DIGITS} ، ؛ ؟ « » ( ) !</div>
+  <h3>Digits and punctuation</h3><div class=digits>{DIGITS}</div><div class=digits>، ؛ ؟ ! ۔ « » ‹ › “ ” ‘ ’ ( ) - – — …</div><div class=digits>«ښه» ښه – ښه — ښه… ښه، ښه؛ ښه؟</div>
   <h3>Harakat</h3><div class=digits>بَ بِ بُ بّ بْ بً بٍ بٌ — مُسکا — پَښتو</div>
   <p class=files>Download: {files}{variable}</p>
 </section>"""
