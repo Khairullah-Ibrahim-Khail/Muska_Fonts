@@ -8,7 +8,7 @@ from an existing font.
 
 | Family | Pashto | Style | State |
 |---|---|---|---|
-| **Muska** | موسکا | Modern Naskh structure, one stroke width, softly squared curves | in review |
+| **Muska** | موسکا | Modern Naskh structure, one stroke width, softly squared curves | reviewed ([log](docs/review/muska.md)) |
 
 More families will be added one at a time. Each one has its own skeleton and
 its own pen, and each one goes through the same tests and visual review.

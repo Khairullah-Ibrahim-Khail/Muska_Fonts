@@ -24,7 +24,7 @@ from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates, flagOverlapSimple
 from fontTools.ttLib.tables import ttProgram
 from fontTools.varLib import instancer
 
-from muska import features, glyphset
+from muska import features, glyphset, kerning
 from muska.families import FAMILIES
 
 VERSION = "1.000"
@@ -140,8 +140,12 @@ def build_family(fam):
     axis.minimum, axis.maximum = masters[0][0], masters[-1][0]
     axis.default = 400 if any(w == 400 for w, _, _ in masters) else masters[0][0]
     doc.addAxis(axis)
-    for (weight, style, _), glyphs in zip(masters, glyph_sets):
-        fea = features.build_fea(glyphs)
+    # kerning: measured per master; every master lists the same pairs
+    kerns = [kerning.measure(glyphs, fam.KERN_TARGET(fam.Params(value)), fam.KERN_REACH)
+             for (_, _, value), glyphs in zip(masters, glyph_sets)]
+    used = sorted({pair for k in kerns for pair, v in k.items() if v})
+    for (weight, style, _), glyphs, k in zip(masters, glyph_sets, kerns):
+        fea = features.build_fea(glyphs, {pair: k[pair] for pair in used})
         (work / ("%s-%s.fea" % (family, style))).write_text(fea, encoding="utf-8")
         path = work / ("%s-%s-master.ttf" % (family, style))
         make_master(family, glyphs, fea, weight, style, asc, desc).save(path)

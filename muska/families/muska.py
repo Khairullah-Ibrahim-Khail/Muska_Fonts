@@ -44,6 +44,11 @@ LOOP_T = 370     # top of the ف ق و loops
 HEH_T = 360      # top of isolated ه
 DIGIT = 640
 
+# kerning after ر ز ژ ږ ړ و (muska/kerning.py): the next letter comes this
+# close to the tail, and moves at most this share of the tail's reach
+KERN_TARGET = lambda p: 1.3 * p.sb
+KERN_REACH = 1.0
+
 JV = 64          # joining stroke beyond a letter's body (each side)
 
 
@@ -55,7 +60,7 @@ class Params:
         self.D = 0.55 * S + 64        # dot size
         self.gd = 0.22 * S + 26       # gap between dots
         self.gm = 0.32 * S + 42       # gap between a letter and its dots
-        self.sb = 0.35 * S + 48       # side bearing of a non-joining side
+        self.sb = 0.28 * S + 42       # side bearing of a non-joining side
         self.t = 0.5 * S + 16         # thin stroke: hamza, ring, harakat
         self.R = 0.45 * S + 66        # radius of the upturn at a bowl's left end
         self.tip = max(TIP, S + self.R + 34)  # top of that upturn (outer)
@@ -112,6 +117,19 @@ def oval(cx, cy, rx, ry, k=cv.K, n=6):
     """Closed centre line of an oval, starting at its right side."""
     return (Path(cx + rx, cy).vh(cx, cy + ry, k, n).hv(cx - rx, cy, k, n)
             .vh(cx, cy - ry, k, n).hv(cx + rx, cy, k, n))
+
+
+def funnel(at, yt, ytip, rc):
+    """Closed centre line of a flat-topped funnel: top edge at yt from -at
+    to at, sides running down to a rounded tip at (0, ytip)."""
+    side = (-at * 0.62, ytip - yt)          # right side, going down and in
+    P = Path(-at + rc, yt).H(at - rc)
+    P.to(at - 0.15 * rc, yt - rc, (1, 0), side, 0.5, 0.4, n=4)
+    P.to(0, ytip, side, (-1, 0), 0.55, 0.45, n=6)
+    up = (side[0], -side[1])                 # left side, going up and out
+    P.to(-at + 0.15 * rc, yt - rc, (-1, 0), up, 0.45, 0.55, n=6)
+    P.to(-at + rc, yt, up, (1, 0), 0.4, 0.5, n=4)
+    return P
 
 
 # --------------------------------------------------------------------------
@@ -510,26 +528,26 @@ def _sad_loop(g, x_right, x_left, top):
 def r_sad(g, f, need=0, tah=False):
     p = g.p
     S, h, yb = p.S, p.h, p.yb
-    top = (330 if tah else 300) + 0.25 * S
+    top = (330 + 0.6 * S) if tah else (300 + 0.25 * S)   # ط: an open counter in Bold
     W = (400 if tah else 330) + 1.0 * S   # loop width
     xt = 0                            # tooth on the loop's left end
     _sad_loop(g, xt + W, xt, top)
     if tah:
         xs = xt + 0.18 * W + 0.3 * S
-        g.stroke(Path(xs, (top + yb) / 2).V(ASC - h))
+        g.stroke(Path(xs, top - h).V(ASC - h))     # stands on the loop, never inside it
     else:
         g.stroke(Path(xt, yb).V(200 - h))
+    ry = (top - h - yb) / 2               # the loop's end radius (see _sad_loop)
     if f in ("init", "medi"):
-        g.stroke(Path(xt, yb).H(g.jl(xt)))
+        # joins start under the loop's flat bottom, so they meet it with no gap
+        g.stroke(Path(xt + 0.85 * ry, yb).H(g.jl(xt)))
     else:
         if not tah:
             Wb = 340 + 0.8 * S
             g.stroke(Path(xt, yb + 1).V(10).vh(xt - Wb / 2, BOWL + h, n=8)
                      .hv(xt - Wb, 10, n=8).V(NOON_L - h))
-        else:
-            g.stroke(Path(xt, yb).H(xt - 30))
     if f in ("medi", "fina"):
-        g.stroke(Path(g.jr(xt + W), yb).H(xt + W - 40))
+        g.stroke(Path(g.jr(xt + W), yb).H(xt + W - ry))
     g.above = (xt + 0.6 * W, top + p.gm)
     g.below = (xt + 0.5 * W, -p.gm)
     if tah:
@@ -564,12 +582,12 @@ def r_ain(g, f, need=0):
             g.above = (0.55 * W, AIN_T + p.gm)
             g.below = (0.5 * W, -p.gm)
         return
-    # medi / fina: a small closed loop sitting on the baseline
+    # medi / fina: a closed funnel, flat on top and narrowing to a rounded
+    # tip on the baseline, so it never reads as the round loop of ـمـ
     a = 85 + 0.6 * S
     tt = 260 + 0.7 * S
     yt = tt - h
-    ry = (yt - yb - 4) / 2
-    g.ring(oval(0, yb + 4 + ry, a, ry, k=0.6))
+    g.ring(funnel(a * 1.08, yt, yb + 4, 0.28 * a))
     edge = h + 32                     # joining stroke beyond the loop
     if f == "medi":
         g.stroke(Path(g.jr(a, edge), yb).H(g.jl(-a, edge)))
@@ -663,7 +681,7 @@ def _kaf(g, f, gaf=False):
         g.stroke(P)
         if f == "medi":
             g.stroke(Path(g.jr(reach, 0), yb).H(xs))
-        g.below = (xs - 20, -p.gm)
+        g.below = (xs - 70, -p.gm)          # ګ ring: under the base, clear of a ر tail before it
         g.above = (xs, stem_top)
     if gaf:
         off = S + 60 + 0.2 * S

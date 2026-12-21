@@ -3,12 +3,14 @@
 - init / medi / fina pick the joining form; the shaping engine decides which
   form each letter needs from Unicode joining data.
 - rlig builds the لا ligatures.
+- kern lets a letter sit over the tail of ر ز ژ ږ ړ و (see kerning.py).
 - mark / mkmk place harakat on letters and on each other.
 """
 from . import pashto as d
 
 
-def build_fea(glyphs):
+def build_fea(glyphs, kern=None):
+    """kern: {(first, second): k} pulls `second` k units toward `first`."""
     marks_top = [g for g in glyphs if g.kind == "mark" and g.anchors["stack"][1] > 0]
     marks_bot = [g for g in glyphs if g.kind == "mark" and g.anchors["stack"][1] < 0]
     bases = [g for g in glyphs if g.kind == "base" and "top" in g.anchors]
@@ -52,6 +54,18 @@ def build_fea(glyphs):
     out.append("markClass [%s] <anchor 0 0> @TOP;" % " ".join(g.name for g in marks_top))
     out.append("markClass [%s] <anchor 0 0> @BOTTOM;" % " ".join(g.name for g in marks_bot))
     out.append("")
+    if kern:
+        out.append("feature kern {")
+        out.append("  lookup tails {")
+        out.append("    lookupflag IgnoreMarks;")
+        for (a, b), k in sorted(kern.items()):
+            # right to left: shortening the SECOND glyph's advance pulls the
+            # first one (on its right) toward it; nothing else moves
+            out.append("    pos %s <0 0 0 0> %s <0 0 %d 0>;" % (a, b, -round(k)))
+        out.append("  } tails;")
+        out.append("} kern;")
+        out.append("")
+
     out.append("feature mark {")
     out.append("  lookup mark_top {")
     for g in bases:
