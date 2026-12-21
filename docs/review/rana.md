@@ -38,5 +38,10 @@ Black.
 | Thin: ص's tooth closed off a tiny hole against the loop's fine side | The tooth stands on its own left of the loop, as in Naskh |
 | Thin: the dots of پ ت ث came 18 units apart (limit 20) | Wider gap between dots |
 | ۍ: the tail hung down from the bowl and in Black read like ـیه | Redrawn as the raised flag described above |
+| Straight strokes with a free end: the taper could not ease out along a line (sampled only at its two ends), so the hyphen was 20 % wide all along and alef 80 %. Found when the new dashes came out hairline thin | The pen adds six points over each straight end, in every weight, so the width eases from the tip to full width. The points are added whether or not that end tapers: an earlier version added them only at tapering ends, so ف ص ض and the final لا forms had different points in different weights, and the font library silently kept their Regular outline in every weight (ف heavy in Thin, light in Black). Caught by comparing the built font with the previous one; the build now stops on mismatched masters, and a test checks that each point stays the same place of the letter in every weight |
+| Black: the dot of ! and ؟ came 4 units from the stem | The stem stops 75 units above the dot in every weight |
+| Black: the chevrons of « » came 16 units apart | About 60 units apart in every weight |
+| Black: ۴'s notch reached the stem and split its counter | The notch stops 50 units short of the stem, allowing for the pen's sharp-turn point |
+| Regular ۶, Black ۴: the stored outline folded at a sharp inner corner (a curve point within a unit of the straight edge crossed it once rounded to font units) | After its final rounding every glyph is checked, and such a tiny loop collapses onto its crossing point (only these two contours changed) |
 
-All 29 Rana tests pass, in Thin, Regular and Black.
+All Rana tests pass, in Thin, Regular and Black.

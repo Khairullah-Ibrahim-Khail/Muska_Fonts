@@ -74,6 +74,41 @@ def _arc(pts, closed=False):
     return acc, total
 
 
+TAPER_STEPS = 6     # inner points on a straight tapering end: the same in every weight
+
+
+def _taper_points(pts, L):
+    """A straight segment is sampled only at its two ends, so a taper along
+    it could not ease out: the whole line would be drawn at the tip's width.
+    Give each straight end segment TAPER_STEPS inner points over the taper
+    length, so the width can grow from the tip to full width there.
+    The points are added at both ends of every stroke, tapering or not: a
+    glyph keeps the same points in every weight even where one weight
+    tapers an end that another weight joins (variable-font masters must
+    match point for point)."""
+    out = [list(q) for q in pts]
+    if len(out) < 2:
+        return out
+    straight = [out[1][4] == "c", out[-2][4] == "c"]
+    if straight[0]:
+        (x0, y0), (x1, y1) = out[0][:2], out[1][:2]
+        reach = min(L, 0.45 * math.hypot(x1 - x0, y1 - y0))
+        d = out[0][3]
+        inner = [[x0 + d[0] * reach * k / TAPER_STEPS, y0 + d[1] * reach * k / TAPER_STEPS, d, d, "s"]
+                 for k in range(1, TAPER_STEPS + 1)]
+        out = out[:1] + inner + out[1:]
+    if straight[1]:
+        (x0, y0), (x1, y1) = out[-1][:2], out[-2][:2]
+        if straight[0] and len(pts) == 2:          # one line: measure it whole
+            x1, y1 = pts[0][:2]
+        reach = min(L, 0.45 * math.hypot(x1 - x0, y1 - y0))
+        d = out[-1][2]
+        inner = [[x0 - d[0] * reach * k / TAPER_STEPS, y0 - d[1] * reach * k / TAPER_STEPS, d, d, "s"]
+                 for k in range(TAPER_STEPS, 0, -1)]
+        out = out[:-1] + inner + out[-1:]
+    return out
+
+
 def _base(thick, s, total):
     """The stroke's nominal width at arc length s (a number, a (start, end)
     pair or a function of the position 0..1, as in curves.stroke)."""
@@ -91,6 +126,9 @@ def stroke(path, thick, thin_of, taper=(False, False), taper_len=0.0, tip=0.2):
     pts = cv.sample(path)
     acc, total = _arc(pts)
     L = min(taper_len, 0.45 * total)
+    if taper_len > 0:
+        pts = _taper_points(pts, taper_len)
+        acc, total = _arc(pts)
     # a vertical end narrows only a little: fine strokes must not turn
     # into needles
     tips = [tip + (1 - tip) * 0.75 * abs(d[1]) for d in (pts[0][3], pts[-1][2])]

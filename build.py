@@ -157,6 +157,14 @@ def build_family(fam):
     if getattr(fam, "STATIC", False):
         return build_static(fam, ps, out, work, glyph_sets, asc, desc)
 
+    # varLib only logs a glyph whose masters do not match and builds the font
+    # without its variation: that glyph would keep one weight everywhere.
+    # Stop the build instead.
+    shapes = [{g.name: [[pt[2] for pt in c] for c in g.contours] for g in gs} for gs in glyph_sets]
+    bad = sorted(n for n in shapes[0] if any(s.get(n) != shapes[0][n] for s in shapes[1:]))
+    if bad:
+        raise SystemExit("%s: masters do not match point for point: %s" % (family, " ".join(bad)))
+
     doc = DesignSpaceDocument()
     axis = AxisDescriptor()
     axis.tag, axis.name = "wght", "Weight"

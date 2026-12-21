@@ -111,6 +111,7 @@ class G:
         self.below = None         # (x, y) top-centre of decorations below
         self.inner = None         # (x, y) centre of decorations inside a bowl
         self.hang = None          # x where the Pashto ring hangs (else below's x)
+        self.taper_scale = 1.0    # shorter tips for short strokes (hyphen, ۔)
         self.mark_x = None
 
     @property
@@ -194,7 +195,7 @@ class G:
                 if m[0] is not None:
                     _set_end(P, at_start, m[0], d, m[1])
             full = w if isinstance(w, (int, float)) else self.p.S
-            out += pen.stroke(P, w, thin_of, tuple(taper), self.p.taper * full / self.p.S)
+            out += pen.stroke(P, w, thin_of, tuple(taper), self.p.taper * full / self.p.S * self.taper_scale)
         return out
 
 
@@ -1095,8 +1096,12 @@ def d4_persian(p):
     g, S, h, H = _digit(p)
     W = 230 + 0.4 * S
     g.stroke(Path(W, 0).V(H - h))
+    # the notch between the two bowls stops 50 units short of the stem in
+    # every weight, so the counter stays one open space (its sharp turn
+    # reaches up to 0.9 S past the centre line, the pen's miter limit)
+    notch = W - thin_of(S) / 2 - 0.9 * S - 50
     P = Path(W, H - h).to(0.10 * W, 0.80 * H, (-1, 0), (0, -1), 0.5, 0.45)
-    P.to(0.60 * W, 0.63 * H, (0, -1), (1, 0), 0.45, 0.45)
+    P.to(notch, 0.63 * H, (0, -1), (1, 0), 0.45, 0.45)
     P.to(0.06 * W, 0.46 * H, (-1, -0.1), (0, -1), 0.5, 0.45)
     P.to(W, 0.28 * H, (0, -1), (1, 0), 0.45, 0.5)
     g.stroke(P)
@@ -1187,13 +1192,15 @@ def _dot_glyph(p, ys):
     return g
 
 
-def _comma(g, x, y):
-    """Arabic comma ، : a head at the bottom, its tail curling up."""
+def _comma(g, x, y, s=1):
+    """Arabic comma ، : a head at the bottom, its tail curling up.
+    s = -1 turns it half round: the head on top at y, the tail hanging down."""
     p = g.p
     D = p.D * 1.05
-    g.dot(x, y + D / 2, D)
-    g.stroke(Path(x + 0.1 * D, y + 0.6 * D).to(x + 0.55 * D, y + 2.3 * D, (0.1, 1), (0.6, 1), 0.4, 0.4),
-             lambda u: D * (0.62 - 0.4 * u))
+    g.dot(x, y + s * D / 2, D)
+    g.stroke(Path(x + s * 0.1 * D, y + s * 0.6 * D).to(
+        x + s * 0.55 * D, y + s * 2.3 * D, (s * 0.1, s), (s * 0.6, s), 0.4, 0.4),
+        lambda u: D * (0.62 - 0.4 * u))
 
 
 def p_period(p):
@@ -1217,13 +1224,18 @@ def p_semicolon(p):
     return g
 
 
+def _stem_end(p):
+    """Foot of the stem of ! and ؟: 75 units above the dot in every weight."""
+    return p.D * 0.55 + p.D * 1.05 / 2 + 75
+
+
 def p_question(p):
     g = G(p)
     S, h = p.S, p.h
     W = 260 + 0.4 * S
     P = Path(0.05 * W, 510).to(0.5 * W, 680 - h, (0, 1), (1, 0), 0.5, 0.5)
     P.to(W - h, 520, (1, 0), (0, -1), 0.5, 0.5).to(0.5 * W, 340, (0, -1), (-1, 0), 0.45, 0.45)
-    P.V(200)
+    P.V(_stem_end(p))
     g.stroke(P)
     g.dot(0.5 * W, p.D * 0.55, p.D * 1.05)
     return g
@@ -1231,13 +1243,14 @@ def p_question(p):
 
 def p_exclam(p):
     g = G(p)
-    g.stroke(Path(0, 690).V(200))
+    g.stroke(Path(0, 690).V(_stem_end(p)))
     g.dot(0, p.D * 0.55, p.D * 1.05)
     return g
 
 
 def p_hyphen(p):
     g = G(p)
+    g.taper_scale = 0.35          # short: full tips would meet and make a lens
     g.stroke(Path(0, 270).H(240))
     return g
 
@@ -1299,10 +1312,10 @@ def p_bracket_right(p):
     return _bracket(p, False)
 
 
-def _guillemet(p, left):
+def _guillemet(p, left, n=2):
     g = G(p)
     s = -1 if left else 1
-    for dx in (0, 150):
+    for dx in (0, 94 + 0.66 * p.S)[:n]:     # about 60 units between the chevrons in every weight
         x = dx if not left else -dx
         g.stroke(Path(x, 400).L(x + s * 110, 260).L(x, 120), p.S * 0.85)
     return g
@@ -1316,12 +1329,87 @@ def p_guill_right(p):
     return _guillemet(p, False)
 
 
+# --- General Punctuation: dashes, quotes, ellipsis, single guillemets, ۔ ---
+
+QUOTE_TOP = 700     # quotes hang from the height of alef
+
+
+def p_endash(p):
+    g = G(p)
+    g.taper_scale = 0.6           # a bar with pointed ends, like the em dash
+    g.stroke(Path(0, 270).H(480))
+    return g
+
+
+def p_emdash(p):
+    g = G(p)
+    g.stroke(Path(0, 270).H(960))
+    return g
+
+
+def _quote(p, n, s):
+    """n commas side by side; s = 1 opening (‘ head below), -1 closing (’)."""
+    g = G(p)
+    D = p.D * 1.05
+    step = 1.2 * D + p.gd + 20
+    for i in range(n):
+        x = i * step
+        if s > 0:
+            _comma(g, x, QUOTE_TOP - 2.35 * D)
+        else:
+            _comma(g, x + 0.55 * D, QUOTE_TOP, -1)
+    return g
+
+
+def p_quote_left(p):
+    return _quote(p, 1, 1)
+
+
+def p_quote_right(p):
+    return _quote(p, 1, -1)
+
+
+def p_dquote_left(p):
+    return _quote(p, 2, 1)
+
+
+def p_dquote_right(p):
+    return _quote(p, 2, -1)
+
+
+def p_ellipsis(p):
+    g = G(p)
+    D = p.D * 1.05
+    for i in range(3):
+        g.dot(i * 2.1 * D, p.D * 0.55, D)
+    return g
+
+
+def p_single_guill_left(p):
+    return _guillemet(p, True, 1)
+
+
+def p_single_guill_right(p):
+    return _guillemet(p, False, 1)
+
+
+def p_full_stop(p):
+    """Arabic full stop ۔ : a short dash lying on the baseline."""
+    g = G(p)
+    g.taper_scale = 0.35
+    g.stroke(Path(0, p.S / 2).H(1.7 * p.D))
+    return g
+
+
 PUNCT = {
     0x002E: p_period, 0x060C: p_comma, 0x061B: p_semicolon, 0x061F: p_question,
     0x0021: p_exclam, 0x003A: p_colon, 0x066A: p_percent, 0x066B: p_decimal,
     0x066C: p_thousands, 0x002D: p_hyphen, 0x002F: p_slash, 0x0028: p_paren_left,
     0x0029: p_paren_right, 0x005B: p_bracket_left, 0x005D: p_bracket_right,
     0x00AB: p_guill_left, 0x00BB: p_guill_right, 0x0025: p_percent,
+    0x2013: p_endash, 0x2014: p_emdash, 0x2018: p_quote_left, 0x2019: p_quote_right,
+    0x201C: p_dquote_left, 0x201D: p_dquote_right, 0x2026: p_ellipsis,
+    0x2039: p_single_guill_left, 0x203A: p_single_guill_right, 0x06D4: p_full_stop,
 }
 
 

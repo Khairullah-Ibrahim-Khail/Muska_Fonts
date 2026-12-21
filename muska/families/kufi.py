@@ -916,12 +916,14 @@ def p_period(p):
     return g
 
 
-def _comma(g, x, y):
-    """Arabic comma: a square with a short tail going up and right."""
+def _comma(g, x, y, s=1):
+    """Arabic comma: a square with a short tail going up and right.
+    s = -1 turns it half round: the tail hangs down and to the left."""
     p = g.p
     D = p.D
     _sq(g, x, y, D)
-    g.stroke(Path(x - D / 2 + p.h * 0.8, y + D / 2 - 1).V(y + D / 2 + 0.8 * D).H(x + D / 2 + 20), 0.75 * p.S)
+    g.stroke(Path(x - s * (D / 2 - p.h * 0.8), y + s * (D / 2 - 1)).V(y + s * (D / 2 + 0.8 * D))
+             .H(x + s * (D / 2 + 20)), 0.75 * p.S)
 
 
 def p_comma(p):
@@ -1023,9 +1025,9 @@ def p_bracket_right(p):
     return g
 
 
-def _guill(p, sign):
+def _guill(p, sign, n=2):
     g = G(p)
-    for dx in (0, 150 + 0.4 * p.S):
+    for dx in (0, 150 + 0.4 * p.S)[:n]:
         x = sign * dx
         g.stroke(Path(x + sign * 110, 440).L(x, 280).L(x + sign * 110, 120), 0.85 * p.S)
     return g
@@ -1039,12 +1041,85 @@ def p_guill_right(p):
     return _guill(p, -1)
 
 
+# --- General Punctuation: dashes, quotes, ellipsis, single guillemets, ۔ ---
+
+QUOTE_TOP = DIGIT   # quotes hang from the height of the digits
+
+
+def p_endash(p):
+    g = G(p)
+    g.stroke(Path(-240, 280).H(240))
+    return g
+
+
+def p_emdash(p):
+    g = G(p)
+    g.stroke(Path(-480, 280).H(480))
+    return g
+
+
+def _quote(p, n, s):
+    """n commas side by side; s = 1 opening (‘ square below), -1 closing (’)."""
+    g = G(p)
+    D = p.D
+    step = D + 20 + 0.375 * p.S + p.gd + 60     # the next square clears the tail
+    for i in range(n):
+        x = i * step
+        if s > 0:
+            _comma(g, x, QUOTE_TOP - 1.3 * D - 0.375 * p.S)
+        else:
+            _comma(g, x + D + 20, QUOTE_TOP - D / 2, -1)
+    return g
+
+
+def p_quote_left(p):
+    return _quote(p, 1, 1)
+
+
+def p_quote_right(p):
+    return _quote(p, 1, -1)
+
+
+def p_dquote_left(p):
+    return _quote(p, 2, 1)
+
+
+def p_dquote_right(p):
+    return _quote(p, 2, -1)
+
+
+def p_ellipsis(p):
+    g = G(p)
+    for i in range(3):
+        _sq(g, i * 2 * p.D, p.D / 2, p.D)
+    return g
+
+
+def p_single_guill_left(p):
+    return _guill(p, 1, 1)
+
+
+def p_single_guill_right(p):
+    return _guill(p, -1, 1)
+
+
+def p_full_stop(p):
+    """Arabic full stop ۔ : a short bar of the full stroke lying on the
+    baseline (Inline draws it as a ribbon, like its hyphen)."""
+    g = G(p)
+    g.stroke(Path(0, p.S / 2).H(1.8 * p.D))
+    return g
+
+
 PUNCT = {
     0x002E: p_period, 0x060C: p_comma, 0x061B: p_semicolon, 0x061F: p_question,
     0x0021: p_exclam, 0x003A: p_colon, 0x066A: p_percent, 0x066B: p_decimal,
     0x066C: p_thousands, 0x002D: p_hyphen, 0x002F: p_slash, 0x0028: p_paren_left,
     0x0029: p_paren_right, 0x005B: p_bracket_left, 0x005D: p_bracket_right,
     0x00AB: p_guill_left, 0x00BB: p_guill_right, 0x0025: p_percent,
+    0x2013: p_endash, 0x2014: p_emdash, 0x2018: p_quote_left, 0x2019: p_quote_right,
+    0x201C: p_dquote_left, 0x201D: p_dquote_right, 0x2026: p_ellipsis,
+    0x2039: p_single_guill_left, 0x203A: p_single_guill_right, 0x06D4: p_full_stop,
 }
 
 
@@ -1068,9 +1143,18 @@ def m_two_fatha(p):
     return g
 
 
+def _damma_half(w):
+    """Half width of the damma's loop (centre line): its counter stays
+    60 units wide in every weight, so the loop never fills in."""
+    return 0.5 * w + 30
+
+
 def _damma(g, x, w):
-    g.box(x - 40, 0, x + 40, 90 + w, w)
-    g.stroke(Path(x + 40, w / 2).V(-60).H(x - 70), w)
+    """A square loop (counter 60 x 70) with its right side running on down
+    into a foot that turns back under the loop, 40 units below it."""
+    half = _damma_half(w)
+    g.box(x - half, 0, x + half, 70 + w, w)
+    g.stroke(Path(x + half, w / 2).V(-(w + 40)).H(x - half), w)
 
 
 def m_damma(p):
@@ -1081,8 +1165,9 @@ def m_damma(p):
 
 def m_dammatan(p):
     g, w = _mark(p)
-    _damma(g, -70, w)
-    _damma(g, 90, w)
+    step = 2 * _damma_half(w) + w + 50     # 50 units between the two loops
+    _damma(g, -step / 2, w)
+    _damma(g, step / 2, w)
     return g
 
 

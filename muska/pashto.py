@@ -115,3 +115,39 @@ def glyph_name(cp, form="isol"):
 def lamalef_name(alef_cp, form):
     base = "uni0644%04X" % alef_cp
     return base if form == "isol" else base + ".fina"
+
+
+# ---------------------------------------------------------------------------
+# Presentation forms
+#
+# Old documents and some software store Arabic text as presentation-form
+# characters (U+FB50-FDFF, U+FE70-FEFF): one code point per joining form.
+# Each one whose letter and form this collection draws is mapped to that
+# form's glyph, so such text shows the right shapes instead of empty boxes.
+
+FORM_TAGS = {"<isolated>": "isol", "<initial>": "init", "<medial>": "medi", "<final>": "fina"}
+
+
+def presentation_forms():
+    """{glyph name: [presentation-form code points]} for the letters drawn here."""
+    import unicodedata
+    letter_of = {}
+    for L in LETTERS:
+        for cp in (L.cp,) + L.extra_cps:
+            letter_of[cp] = L
+    lamalef = {alef for alef, _ in LAM_ALEF}
+    out = {}
+    for cp in list(range(0xFB50, 0xFE00)) + list(range(0xFE70, 0xFF00)):
+        parts = unicodedata.decomposition(chr(cp)).split()
+        if len(parts) < 2 or parts[0] not in FORM_TAGS:
+            continue
+        form = FORM_TAGS[parts[0]]
+        cps = [int(x, 16) for x in parts[1:]]
+        name = None
+        if len(cps) == 1 and cps[0] in letter_of and form in letter_of[cps[0]].forms():
+            name = glyph_name(letter_of[cps[0]].cp, form)
+        elif len(cps) == 2 and cps[0] == 0x0644 and cps[1] in lamalef and form in ("isol", "fina"):
+            name = lamalef_name(cps[1], form)
+        if name:
+            out.setdefault(name, []).append(cp)
+    return out

@@ -20,8 +20,11 @@ Every family has:
 
 - all 44 Pashto letters in every joining form, plus آ أ إ ة ك گ ى ؤ ء
 - the لا ligature, the harakat (zwar, zer, pesh, jazm, shadd, tanween) with
-  stacking, and Pashto punctuation
+  stacking, and Pashto punctuation: ، ؛ ؟ ۔ « » ‹ › ‘ ’ “ ” … – — and more
 - Pashto ۰–۹ and Arabic ٠–٩ digits (tabular)
+- Pashto, Persian (Dari) and Arabic language tags, all with full shaping
+- the Arabic presentation-form characters of these letters, so text stored
+  in them (common in older documents) shows the right shapes
 - weights from Light to Bold (Rana: nine weights, Thin to Black), one
   variable font, and WOFF2 web fonts
   (Muska Inline merges the strokes of each letter into one shape, so its five

@@ -5,11 +5,25 @@ from . import curves as cv
 from . import pashto as ps
 
 
+def _unfold(contour):
+    """Rounding to whole units can push a point that lies within a unit of
+    an edge (at a sharp inner corner) across it, so the stored outline folds.
+    Collapse such a tiny loop onto its crossing point, in final coordinates.
+    A contour without a crossing is returned unchanged; the number of points
+    never changes."""
+    from .checks import self_crossings
+    for _ in range(4):
+        if not self_crossings(contour):
+            return contour
+        contour = [(otRound(x), otRound(y), on) for x, y, on in cv.untangle(contour, closed=True)]
+    return contour
+
+
 class Glyph:
     def __init__(self, name, contours, advance, unicodes=(), kind="base", anchors=None, tags=None):
         self.name = name
         self.tags = list(tags) if tags is not None else ["body"] * len(contours)
-        self.contours = [[(otRound(q[0]), otRound(q[1]), bool(q[2])) for q in c] for c in contours]
+        self.contours = [_unfold([(otRound(q[0]), otRound(q[1]), bool(q[2])) for q in c]) for c in contours]
         self.advance = otRound(advance)
         self.unicodes = list(unicodes)
         self.kind = kind            # "base" or "mark"
@@ -87,6 +101,20 @@ def build(fam, value):
             else:
                 out.append(b.place(g, name, cps, fixed=extra))
 
+    # more code points for glyphs already drawn
+    extra = ps.presentation_forms()
+    for alias_of, cps in ALIASES.items():
+        extra.setdefault("uni%04X" % alias_of, []).extend(cps)
+    for g in out:
+        g.unicodes += [cp for cp in extra.get(g.name, []) if cp not in g.unicodes]
+
     names = [g.name for g in out]
     assert len(names) == len(set(names)), "duplicate glyph names"
+    cps = [cp for g in out for cp in g.unicodes]
+    assert len(cps) == len(set(cps)), "a code point is mapped twice"
     return out
+
+
+# code points drawn exactly like another one: hyphen (U+2010) and
+# non-breaking hyphen (U+2011) look like the hyphen-minus
+ALIASES = {0x002D: (0x2010, 0x2011)}

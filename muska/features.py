@@ -15,7 +15,9 @@ def build_fea(glyphs, kern=None):
     marks_bot = [g for g in glyphs if g.kind == "mark" and g.anchors["stack"][1] < 0]
     bases = [g for g in glyphs if g.kind == "base" and "top" in g.anchors]
 
-    out = ["languagesystem DFLT dflt;", "languagesystem arab dflt;", ""]
+    # Pashto, Persian (Dari) and Arabic get every feature, like the default
+    out = ["languagesystem DFLT dflt;", "languagesystem arab dflt;",
+           "languagesystem arab PAS;", "languagesystem arab FAR;", "languagesystem arab ARA;", ""]
 
     # GDEF classes, so shaping skips marks when joining and forming ligatures
     base_names = [g.name for g in glyphs if g.kind == "base" and g.name != ".notdef"]

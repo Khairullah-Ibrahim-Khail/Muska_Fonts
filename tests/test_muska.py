@@ -13,6 +13,9 @@ What is checked, for every family and every master weight:
              touches a neighbour
   marks      harakat sit clear of the letter they belong to
   text       real Pashto sentences shape without missing glyphs
+  languages  Pashto, Persian and Arabic language systems shape like the default
+  coverage   presentation forms map to their form; dashes, quotes, ellipsis,
+             single guillemets and ۔ are drawn, their pieces kept apart
   files      static, variable and web fonts exist, are named, are not clipped,
              and pass the OpenType Sanitizer (OTS)
 """
@@ -129,6 +132,37 @@ def test_masters_are_compatible(family):
     for name in names[0]:
         shapes = [[(len(c), tuple(p[2] for p in c)) for c in s[name].contours] for s in sets]
         assert all(sh == shapes[0] for sh in shapes), name
+
+
+def _fractions(contour):
+    """Where each point sits along its contour, as a fraction of the way round."""
+    acc = [0.0]
+    for a, b in zip(contour, contour[1:] + contour[:1]):
+        acc.append(acc[-1] + ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5)
+    total = acc[-1] or 1.0
+    return [s / total for s in acc[:-1]]
+
+
+@pytest.mark.parametrize("family", list(FAMS))
+def test_master_points_correspond(family):
+    """Matching point counts are not enough: point i must be the same place
+    of the letter in every master, or weights in between come out scrambled.
+    A point keeps about the same position round its contour from the
+    lightest to the heaviest master (a point that moved to the other end of
+    a stroke would be some 0.4 of the way round away; good glyphs stay
+    under 0.2, since heavier strokes only stretch the ends)."""
+    if is_static(FAMS[family]):
+        pytest.skip("static family: every weight is drawn on its own")
+    (_, _, lo), (_, _, hi) = FAMS[family].MASTERS[0], FAMS[family].MASTERS[-1]
+    a, b = glyphs(family, lo), glyphs(family, hi)
+    bad = []
+    for name in a:
+        for i, (ca, cb) in enumerate(zip(a[name].contours, b[name].contours)):
+            drift = max(min(abs(fa - fb) % 1, 1 - abs(fa - fb) % 1)
+                        for fa, fb in zip(_fractions(ca), _fractions(cb)))
+            if drift > 0.3:
+                bad.append((name, i, round(drift, 2)))
+    assert not bad, bad[:20]
 
 
 # ---------------------------------------------------------------------------
@@ -335,6 +369,165 @@ def test_sentences_have_no_missing_glyphs(family):
     for s in SENTENCES:
         names = [n for n, _, _ in shape(family, 400, s)]
         assert ".notdef" not in names, s
+
+
+# ---------------------------------------------------------------------------
+# Languages, presentation forms and punctuation
+
+LANGS = {"ps": "PAS ", "fa": "FAR ", "ar": "ARA "}
+
+
+@pytest.mark.parametrize("family", list(FAMS))
+def test_pashto_persian_arabic_language_systems(family):
+    """Each language system lists exactly the features the default one does,
+    and text tagged Pashto, Persian or Arabic shapes the same as untagged."""
+    f = TTFont(font_path(family, 400))
+    for table in ("GSUB", "GPOS"):
+        scripts = {r.ScriptTag: r.Script for r in f[table].table.ScriptList.ScriptRecord}
+        arab = scripts["arab"]
+        langs = {r.LangSysTag: r.LangSys for r in arab.LangSysRecord}
+        assert set(langs) == set(LANGS.values()), (table, sorted(langs))
+        for tag, ls in langs.items():
+            assert ls.FeatureIndex == arab.DefaultLangSys.FeatureIndex, (table, tag)
+    font = hb_font(family, 400)
+    for text in SENTENCES:
+        plain = shape(family, 400, text)
+        for lang in LANGS:
+            buf = hb.Buffer()
+            buf.add_str(text)
+            buf.guess_segment_properties()
+            buf.language = lang
+            hb.shape(font, buf, {})
+            got = [font.glyph_to_string(i.codepoint) for i in buf.glyph_infos]
+            assert got == [n for n, _, _ in plain], (lang, text)
+
+
+PRESENTATION = list(range(0xFB50, 0xFE00)) + list(range(0xFE70, 0xFF00))
+
+
+@pytest.mark.parametrize("family", list(FAMS))
+def test_presentation_forms_show_their_form(family):
+    """Text stored as presentation-form characters shows the matching form."""
+    wanted = {cp: name for name, cps in ps.presentation_forms().items() for cp in cps}
+    assert len(wanted) > 140
+    folder = ROOT / "fonts" / file_name(FAMS[family])
+    for path in sorted(folder.glob("*/*.ttf")):
+        cmap = TTFont(path).getBestCmap()
+        got = {cp: n for cp, n in cmap.items() if cp in PRESENTATION}
+        assert got == wanted, (path.name, set(got.items()) ^ set(wanted.items()))
+
+
+NEW_PUNCT = [0x2010, 0x2011, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D,
+             0x2026, 0x2039, 0x203A, 0x06D4]
+
+
+@pytest.mark.parametrize("family", list(FAMS))
+def test_general_punctuation_is_drawn(family):
+    folder = ROOT / "fonts" / file_name(FAMS[family])
+    for path in sorted(folder.glob("*/*.ttf")):
+        f = TTFont(path)
+        cmap = f.getBestCmap()
+        missing = [hex(cp) for cp in NEW_PUNCT if cp not in cmap]
+        assert not missing, (path.name, missing)
+        assert cmap[0x2010] == cmap[0x2011] == cmap[0x002D]
+
+
+def raster(contours, scale=0.5):
+    """The glyph's ink as a pixel mask, `scale` pixels per unit (overlaps
+    merged first, so the even-odd fill is exact)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    path = checks.to_path(contours)
+    path.simplify(fix_winding=True)
+    clean = _path_contours(path)
+    if not clean:
+        return np.zeros((1, 1), bool)
+    xs = [x for c in clean for x, _ in c]
+    ys = [y for c in clean for _, y in c]
+    x0, y0 = min(xs) - 20, min(ys) - 20
+    w = int((max(xs) - x0 + 20) * scale) + 1
+    h = int((max(ys) - y0 + 20) * scale) + 1
+    mask = np.zeros((h, w), bool)
+    for c in clean:
+        one = Image.new("1", (w, h), 0)
+        ImageDraw.Draw(one).polygon([((x - x0) * scale, (y - y0) * scale) for x, y in c], fill=1)
+        mask ^= np.array(one, bool)          # even-odd: holes cut out
+    return mask
+
+
+def pieces(contours, scale=0.5):
+    """How many separate pieces of ink a glyph has, and the smallest gap
+    between two of them, in units (measured on a raster, `scale` px/unit).
+    Each piece is filled in first, so the lines of one Inline dot or ribbon
+    count as one piece: only separate marks are compared."""
+    from scipy import ndimage
+    import numpy as np
+    mask = ndimage.binary_fill_holes(raster(contours, scale))
+    labels, n = ndimage.label(mask, structure=np.ones((3, 3)))
+    gap = float("inf")
+    for i in range(1, n + 1):
+        dist = ndimage.distance_transform_edt(labels != i)
+        others = (labels > 0) & (labels != i)
+        if others.any():
+            gap = min(gap, float(dist[others].min()) / scale)
+    return n, gap
+
+
+def counters(contours, scale=0.5, min_area=150):
+    """Number of open counters (holes in the ink) of at least min_area
+    square units: a counter that has nearly closed does not count."""
+    from scipy import ndimage
+    mask = raster(contours, scale)
+    holes = ndimage.binary_fill_holes(mask) & ~mask
+    labels, n = ndimage.label(holes)
+    sizes = ndimage.sum(holes, labels, range(1, n + 1)) / (scale * scale)
+    return int((sizes >= min_area).sum())
+
+
+@pytest.mark.parametrize("family", list(FAMS))
+def test_counters_stay_open_in_every_weight(family):
+    """A loop (ه, و, ص, a damma, a ring) keeps its counter open in every
+    weight: every glyph has the same number of counters in every master.
+    A counter that fills in as the strokes get heavier shows up here."""
+    fam = FAMS[family]
+    sets = [glyphs(family, v) for _, _, v in fam.MASTERS]
+    bad = []
+    for name in sets[0]:
+        n = [counters(s[name].contours) if s[name].contours else 0 for s in sets]
+        if len(set(n)) > 1:
+            bad.append((name, n))
+    assert not bad, bad[:30]
+
+
+def _path_contours(path):
+    out, cur = [], []
+    for verb, pts in path:
+        if verb.name == "MOVE":
+            cur = [pts[0]]
+        elif verb.name in ("LINE", "QUAD", "CUBIC", "CONIC"):
+            cur.extend(pts)
+        elif verb.name == "CLOSE":
+            out.append(cur)
+            cur = []
+    if cur:
+        out.append(cur)
+    return out
+
+
+@pytest.mark.parametrize("family,weight,style,value", MASTERS, ids=MASTER_IDS)
+def test_punctuation_pieces_keep_apart(family, weight, style, value):
+    """Dots, commas and chevrons in one punctuation glyph never touch or
+    crowd each other: every two pieces of ink stay MIN_DECO units apart."""
+    gs = glyphs(family, value)
+    problems = []
+    for cp in NEW_PUNCT + [0x003A, 0x061B, 0x060C, 0x00AB, 0x00BB, 0x0021, 0x061F, 0x066A, 0x0025]:
+        name = "uni%04X" % cp
+        if name not in gs:              # aliases share the hyphen's glyph
+            continue
+        n, gap = pieces(gs[name].contours)
+        if gap < MIN_DECO:
+            problems.append((name, n, round(gap, 1)))
+    assert not problems, problems
 
 
 # ---------------------------------------------------------------------------
