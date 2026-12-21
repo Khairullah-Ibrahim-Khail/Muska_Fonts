@@ -6,3 +6,4 @@ pytest>=8
 numpy>=2
 scipy>=1.13
 pillow>=10
+opentype-sanitizer>=9

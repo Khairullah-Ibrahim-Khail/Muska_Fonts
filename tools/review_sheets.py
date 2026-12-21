@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from muska.families import FAMILIES, file_name  # noqa: E402
+from muska.families import FAMILIES, file_name, font_faces  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ZWJ = "&zwj;"
@@ -37,7 +37,7 @@ def forms(ch):
 def sheet(fam, letters):
     weights = [w for w, _, _ in fam.MASTERS]
     ps = file_name(fam)
-    url = (ROOT / "fonts" / ps / "variable" / ("%s[wght].ttf" % ps)).as_uri()
+    faces = font_faces(fam, "F", (ROOT / "fonts").as_uri())
     rows = []
     for ch in letters.split():
         cells = []
@@ -48,13 +48,13 @@ def sheet(fam, letters):
         rows.append("<tr>%s</tr>" % "".join(cells))
     head = "".join("<th>%d</th>" % w for w in weights) + "<th>Segoe UI</th><th>in words (400)</th>"
     return """<!doctype html><meta charset=utf-8>
-<style>@font-face{font-family:F;src:url('%s');font-weight:100 900}
+<style>%s
 body{margin:6px;background:#fff;direction:rtl}
 table{border-collapse:collapse} td,th{border:1px solid #ddd;padding:0 10px}
 th{font:12px sans-serif;color:#666}
 .f{font-family:F;font-size:76px;line-height:1.8;white-space:nowrap}
 .ref{font-family:'Segoe UI';font-size:40px;color:#b33;white-space:nowrap}
-</style><table><tr>%s</tr>%s</table>""" % (url, head, "".join(rows))
+</style><table><tr>%s</tr>%s</table>""" % (faces, head, "".join(rows))
 
 
 def main(family):

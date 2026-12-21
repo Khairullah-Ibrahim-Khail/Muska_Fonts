@@ -3,8 +3,9 @@
     .venv/Scripts/python tools/showcase.py
 
 Each family module gives FAMILY, PASHTO, MEANING, DESCRIPTION and INSTANCES.
-The page loads the fonts from fonts/<Family>/variable, so it works straight
-from the folder and on GitHub Pages.
+The page loads the fonts from fonts/<Family>/variable (or, for a family built
+as separate static weights, fonts/<Family>/ttf), so it works straight from the
+folder and on GitHub Pages.
 """
 import html
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from muska import pashto  # noqa: E402
-from muska.families import FAMILIES, file_name  # noqa: E402
+from muska.families import FAMILIES, file_name, font_faces, is_static  # noqa: E402
 
 ZWJ = "\u200d"
 NON_JOIN_LEFT = set("اآأإدډذرړزژږوۀؤۍ")
@@ -48,6 +49,8 @@ def family_section(fam, i):
         for ch in ALPHABET)
     files = "".join(
         f"<a href='fonts/{P}/ttf/{P}-{name}.ttf'>{name}.ttf</a>" for _, name in fam.INSTANCES)
+    variable = "" if is_static(fam) else f"\n     <a href='fonts/{P}/variable/{P}[wght].ttf'>variable</a>"
+    step = 100 if is_static(fam) else 1   # static weights: the slider snaps to them
     return f"""
 <section class=fam id='{P}' style="--f:'{F}'">
   <header>
@@ -57,7 +60,7 @@ def family_section(fam, i):
   </header>
   <div class=hero>{PANGRAM}</div>
   <div class=tester>
-    <label>Weight <input type=range min={lo} max={hi} value=400 data-target=t{i}></label>
+    <label>Weight <input type=range min={lo} max={hi} step={step} value=400 data-target=t{i}></label>
     <label>Size <input type=range min=20 max=160 value=64 data-size=t{i}></label>
     <div id=t{i} class=tt contenteditable=true spellcheck=false>{TEXT}</div>
   </div>
@@ -66,16 +69,12 @@ def family_section(fam, i):
   <h3>Words</h3><div class=words>{WORDS}</div>
   <h3>Digits and punctuation</h3><div class=digits>{DIGITS} ، ؛ ؟ « » ( ) !</div>
   <h3>Harakat</h3><div class=digits>بَ بِ بُ بّ بْ بً بٍ بٌ — مُسکا — پَښتو</div>
-  <p class=files>Download: {files}
-     <a href='fonts/{P}/variable/{P}[wght].ttf'>variable</a></p>
+  <p class=files>Download: {files}{variable}</p>
 </section>"""
 
 
 def main():
-    faces = "".join(
-        f"@font-face{{font-family:'{f.FAMILY}';src:url('fonts/{file_name(f)}/variable/{file_name(f)}[wght].ttf');"
-        f"font-weight:{min(w for w, _ in f.INSTANCES)} {max(w for w, _ in f.INSTANCES)}}}\n"
-        for f in FAMILIES)
+    faces = "".join(font_faces(f, f.FAMILY, "fonts") for f in FAMILIES)
     nav = "".join(f"<a href='#{file_name(f)}' style=\"font-family:'{f.FAMILY}'\">{f.PASHTO}<small>{f.FAMILY}</small></a>"
                   for f in FAMILIES)
     sections = "".join(family_section(f, i + 1) for i, f in enumerate(FAMILIES))

@@ -26,4 +26,8 @@ keep one 45° stroke, because without it they read as other letters.
 | Final ژ: its dots reached past the glyph edge into the letter before | The join widens with the size of the dots above |
 | Final ع: its upturn sat under the join, where a ګ ring before it hangs | The upturn moved under the triangle |
 
-All 28 tests pass in Light, Regular and Bold.
+| د ډ ذ, and isolated and initial س ش ښ: where one stroke ended at the corner of another, the flat ends left a small square notch in the outer corner. Found later, while reviewing Muska Inline | A stroke that meets another at a right angle runs on to that stroke's far edge, so the corner is filled. Slanted meetings (the hamza's tail) are left as drawn |
+| ظ: in Bold its dot came 29 units from the stem | The dot keeps a full dot gap from the stem |
+| ؟: in Bold its last stroke folded | Shorter last stroke |
+
+All tests pass in Light, Regular and Bold.

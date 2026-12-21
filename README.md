@@ -10,6 +10,7 @@ from an existing font.
 |---|---|---|---|
 | **Muska** | موسکا | Modern Naskh structure, one stroke width, softly squared curves | reviewed ([log](docs/review/muska.md)) |
 | **Muska Kufi** | موسکا کوفي | Square Kufi on a strict grid: right angles, flat ends, square dots | reviewed ([log](docs/review/kufi.md)) |
+| **Muska Inline** | موسکا کرښې | Display: every stroke drawn as three parallel lines, round corners, framed square dots | reviewed ([log](docs/review/inline.md)) |
 
 More families will be added one at a time. Each one has its own skeleton and
 its own pen, and each one goes through the same tests and visual review.
@@ -21,6 +22,8 @@ Every family has:
   stacking, and Pashto punctuation
 - Pashto ۰–۹ and Arabic ٠–٩ digits (tabular)
 - weights from Light to Bold, one variable font, and WOFF2 web fonts
+  (Muska Inline merges the strokes of each letter into one shape, so its five
+  weights are built as separate static fonts, with no variable font)
 
 ## Files
 
@@ -45,7 +48,7 @@ python -m venv .venv
 The tests check:
 
 - no outline folds over itself
-- all masters are compatible
+- all masters are compatible (for the variable fonts)
 - dots and marks keep clear of their letter
 - every letter pair (in all four joining positions) keeps clear of its
   neighbours
@@ -53,6 +56,8 @@ The tests check:
 - every letter shapes into its right form with HarfBuzz
 - real Pashto sentences render with no missing glyphs
 - nothing is clipped on Windows
+- every font file passes the OpenType Sanitizer (OTS), the check browsers run
+  on every font on Windows, macOS, Linux and Android
 
 ## Code
 
@@ -62,6 +67,8 @@ muska/pashto.py      the shared Pashto letter table (forms, dots, marks)
 muska/glyphset.py    builds every glyph of a family at one weight
 muska/features.py    OpenType joining, ligature and mark rules
 muska/checks.py      outline geometry checks used by the tests
+muska/outline.py     merging outlines (union, outline band), for Muska Inline
+muska/kerning.py     spacing measured from the outlines
 muska/families/      one module per family: its letter shapes
 tools/               review sheets for the visual check
 ```

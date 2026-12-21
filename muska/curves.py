@@ -246,6 +246,68 @@ def ring(path, width):
     return [orient(outer, clockwise=True), orient(inner, clockwise=False)]
 
 
+def band(path, d_left, d_right):
+    """Outline of the strip between two offsets of an open centre line
+    (d_left > d_right; 0 is the centre line). stroke(path, w) is
+    band(path, w / 2, -w / 2)."""
+    pts = sample(path)
+    left = [(*_offset_point(pt, d_left), pt[4] == "c") for pt in pts]
+    right = [(*_offset_point(pt, d_right), pt[4] == "c") for pt in pts]
+    return [orient(untangle(left) + untangle(right)[::-1], clockwise=True)]
+
+
+def ring_band(path, d1, d2):
+    """Like ring(), between offsets d1 and d2 of a closed centre line."""
+    path.closed = True
+    pts = sample(path)
+    a = untangle([(*_offset_point(pt, d1), pt[4] == "c") for pt in pts], closed=True)
+    b = untangle([(*_offset_point(pt, d2), pt[4] == "c") for pt in pts], closed=True)
+    outer, inner = (a, b) if abs(signed_area(a)) > abs(signed_area(b)) else (b, a)
+    return [orient(outer, clockwise=True), orient(inner, clockwise=False)]
+
+
+def rounded(path, r, n=6, sharp=()):
+    """A copy of the path with every corner between two straight segments
+    replaced by a quarter-round curve of radius r (smaller where a segment
+    is too short to take it). Curves already in the path are kept, and so
+    are corners at the points in `sharp` (where another stroke joins)."""
+    pts = [path.start] + [seg[-2] if seg[0] == "C" else seg[1] for seg in path.segs]
+    out = Path(*path.start)
+    segs = path.segs
+    for i, seg in enumerate(segs):
+        if seg[0] == "C":
+            out.segs.append(seg)
+            continue
+        a, b = pts[i], pts[i + 1]
+        nxt = segs[i + 1] if i + 1 < len(segs) else None
+        if nxt is None or nxt[0] != "L":
+            out.L(*b)
+            continue
+        c = nxt[1]
+        u = _unit((b[0] - a[0], b[1] - a[1]))
+        v = _unit((c[0] - b[0], c[1] - b[1]))
+        if abs(u[0] * v[1] - u[1] * v[0]) < 1e-6:     # straight on: no corner
+            out.L(*b)
+            continue
+        if any(math.hypot(b[0] - q[0], b[1] - q[1]) < 1.0 for q in sharp):
+            out.L(*b)
+            continue
+        la = math.hypot(b[0] - a[0], b[1] - a[1])
+        lb = math.hypot(c[0] - b[0], c[1] - b[1])
+        # a segment shared by two corners gives each at most half of it
+        # (never the whole segment: every weight must keep the same points)
+        rr = min(r, (0.48 if i > 0 else 0.95) * la, (0.48 if i + 2 < len(segs) else 0.95) * lb)
+        p0 = (b[0] - u[0] * rr, b[1] - u[1] * rr)
+        p1 = (b[0] + v[0] * rr, b[1] + v[1] * rr)
+        out.L(*p0)
+        k = 0.56 * rr
+        out.C((p0[0] + u[0] * k, p0[1] + u[1] * k), (p1[0] - v[0] * k, p1[1] - v[1] * k), p1, n)
+        # the next segment now starts at p1
+        pts[i + 1] = p1
+    out.closed = path.closed
+    return out
+
+
 def blob(path):
     """A filled closed shape (no stroke): the path itself is the outline."""
     path.closed = True

@@ -11,6 +11,7 @@ fixed in every weight; strokes grow inwards, so the weights interpolate.
 Arabic runs right to left: a letter's right side meets the letter before it,
 its left side the letter after it.
 """
+import math
 from .. import curves as cv
 from ..curves import Path
 from . import muska as base
@@ -59,7 +60,46 @@ class Params:
 
 
 class G(base.G):
-    """A glyph being drawn. Like Muska's, but dots are sharp squares."""
+    """A glyph being drawn. Like Muska's, but dots are sharp squares.
+
+    Strokes are kept as centre lines and outlined when the glyph is read, so
+    that every stroke can see the others: a stroke that ends inside another
+    one (a tooth on the baseline, an L-corner made of two strokes) runs on to
+    the far edge of that stroke. Butt ends alone would leave a square notch
+    in the outer corner of every L.
+    """
+
+    def __init__(self, p):
+        self._items = []          # strokes and rings: [tag, closed, path, width]
+        self._fixed = []          # (contours, tag) drawn as they are
+        self._cache = None
+        super().__init__(p)
+
+    @property
+    def contours(self):
+        return self._result()[0]
+
+    @contours.setter
+    def contours(self, value):
+        assert not value, "glyphs are built from strokes"
+
+    @property
+    def tags(self):
+        return self._result()[1]
+
+    @tags.setter
+    def tags(self, value):
+        assert not value, "glyphs are built from strokes"
+
+    def _add(self, contours):
+        self._fixed.append((list(contours), self.kind))
+
+    def stroke(self, path, w=None):
+        self._items.append([self.kind, False, path, w if w is not None else self.p.S])
+
+    def ring(self, path, w=None):
+        path.closed = True
+        self._items.append([self.kind, True, path, w if w is not None else self.p.S])
 
     def dot(self, cx, cy, size=None):
         self._add([cv.soft_square(cx, cy, size or self.p.D, 0.0)])
@@ -77,6 +117,136 @@ class G(base.G):
     def jr(self, x, ext=None):
         self.edge_r = x + (ext if ext is not None else self.p.h + JV)
         return self.edge_r
+
+    def _result(self):
+        key = (len(self._items), len(self._fixed), self.edge_l, self.edge_r)
+        if self._cache is None or self._cache[0] != key:
+            cs, ts = [], []
+            for tag in ("body", "deco"):
+                items = [it for it in self._items if it[0] == tag]
+                if items:
+                    drawn = self._draw(items)
+                    cs += drawn
+                    ts += [tag] * len(drawn)
+            for contours, tag in self._fixed:
+                cs += contours
+                ts += [tag] * len(contours)
+            self._cache = (key, cs, ts)
+        return self._cache[1], self._cache[2]
+
+    def _is_join(self, E, d):
+        """Does an open end at E (going out along d) sit on a joining edge?"""
+        if abs(d[1]) > 1e-6:
+            return False
+        if d[0] < 0 and self.edge_l is not None and abs(E[0] - self.edge_l) < 0.5:
+            return True
+        return d[0] > 0 and self.edge_r is not None and abs(E[0] - self.edge_r) < 0.5
+
+    def _ends(self, items):
+        """For every open stroke, both ends: (at_start, kind, E, d, X, half)
+        with kind "join" (on a joining edge), "meet" (inside another stroke,
+        whose centre line it meets at X; that stroke is 2 * half wide) or
+        "free"."""
+        centres = [cv.sample(path) for _, _, path, _ in items]
+        out = []
+        for i, (_, closed, path, width) in enumerate(items):
+            ends = []
+            if not closed:
+                for at_start in (True, False):
+                    E, d = _end(path, at_start)
+                    if self._is_join(E, d):
+                        ends.append((at_start, "join", E, d, None, None))
+                        continue
+                    m = _meeting(E, d, i, items, centres)
+                    if m is None:
+                        ends.append((at_start, "free", E, d, None, None))
+                    else:
+                        ends.append((at_start, "meet", E, d, m[0], m[1]))
+            out.append(ends)
+        return out
+
+    def _draw(self, items):
+        out = []
+        for (_, closed, path, width), ends in zip(items, self._ends(items)):
+            if closed:
+                out += cv.ring(path, width)
+                continue
+            P = _copy(path)
+            for at_start, kind, E, d, X, half in ends:
+                if kind == "meet" and X is not None:
+                    _set_end(P, at_start, X, d, half)
+            out += cv.stroke(P, width)
+        return out
+
+
+def _copy(path):
+    q = Path(*path.start)
+    q.segs = list(path.segs)
+    q.closed = path.closed
+    return q
+
+
+def _end(path, at_start):
+    """An open end of a path: the end point and the outward direction."""
+    pts = cv.sample(path)
+    if at_start:
+        x, y, _, dout, _ = pts[0]
+        return (x, y), (-dout[0], -dout[1])
+    x, y, din, _, _ = pts[-1]
+    return (x, y), din
+
+
+def _meeting(E, d, i, items, centres):
+    """If the end E of stroke i lies inside another stroke: (X, half), X the
+    point where its line crosses that stroke's centre line (a T or an L;
+    None if it runs straight on into it), half that stroke's half width.
+    None for a free end."""
+    best = None
+    for j, pts in enumerate(centres):
+        if j == i:
+            continue
+        half = items[j][3] / 2
+        for a, b in zip(pts, pts[1:] + ([pts[0]] if items[j][1] else [])):
+            ax, ay, bx, by = a[0], a[1], b[0], b[1]
+            sx, sy = bx - ax, by - ay
+            L2 = sx * sx + sy * sy
+            if L2 < 1e-9:
+                continue
+            t = max(0.0, min(1.0, ((E[0] - ax) * sx + (E[1] - ay) * sy) / L2))
+            dist = math.hypot(E[0] - ax - t * sx, E[1] - ay - t * sy)
+            if dist > half + 0.5:
+                continue
+            den = d[0] * sy - d[1] * sx
+            if abs(den) < 0.98 * math.sqrt(L2):
+                # runs straight on into it, or meets it at a slant: only a
+                # right-angle meeting leaves a corner to fill
+                along = None
+            else:
+                # E + u d lies on the line through a, b
+                along = ((ax - E[0]) * sy - (ay - E[1]) * sx) / den
+                if abs(along) > 2 * half:
+                    continue
+            # nearest wins; on a tie (an end at a corner of the other
+            # stroke) the crossing segment wins over the one it runs on into
+            if (best is None or dist < best[0] - 0.5
+                    or (dist <= best[0] + 0.5 and best[1] is None and along is not None)):
+                best = (dist, along, half)
+    if best is None:
+        return None
+    if best[1] is None:              # runs straight on: nothing to fill
+        return (None, best[2])
+    along = best[1]
+    return (E[0] + d[0] * along, E[1] + d[1] * along), best[2]
+
+
+def _set_end(path, at_start, X, d, cap):
+    """Move one end of a path to X, plus `cap` further out."""
+    nx, ny = X[0] + d[0] * cap, X[1] + d[1] * cap
+    if at_start:
+        if path.segs and path.segs[0][0] == "L":
+            path.start = (nx, ny)
+    elif path.segs and path.segs[-1][0] == "L":
+        path.segs[-1] = ("L", (nx, ny))
 
 
 # --------------------------------------------------------------------------
@@ -145,7 +315,7 @@ def decorate(g, kind, where):
 def _decorate(g, kind, where):
     p = g.p
     if where == "inner":
-        for scale in (1.0, 0.94, 0.88, 0.82, 0.77, 0.72):
+        for scale in getattr(p, "inner_scales", (1.0, 0.94, 0.88, 0.82, 0.77, 0.72)):
             (x, yc), room = base.best_inner_place(g, kind, scale)
             if room >= 40:
                 break
@@ -349,9 +519,9 @@ def _box_letter(g, f, top, W, tooth):
         else:
             g.stroke(Path(xt, 220).V(yb))
     if f in ("init", "medi"):
-        g.stroke(Path(left + h, yb).H(g.jl(left)))
+        g.stroke(Path(left, yb).H(g.jl(left)))
     if f in ("medi", "fina"):
-        g.stroke(Path(g.jr(W), yb).H(W - h))
+        g.stroke(Path(g.jr(W), yb).H(W))
     return left
 
 
@@ -369,9 +539,11 @@ def r_tah(g, f, need=0):
     W = 320 + 1.0 * p.S
     top = 330 + 0.6 * p.S
     _box_letter(g, f, top, W, tooth=False)
-    xs = 0.3 * W
+    # a family with round corners keeps the stem off the corner's curve
+    xs = max(0.3 * W, getattr(p, "corner_clear", 0))
     g.stroke(Path(xs, top - p.h).V(ASC))
-    g.above = (0.68 * W, top + p.gm)
+    # the dot of ظ keeps a full dot gap from the stem
+    g.above = (max(0.68 * W, xs + p.h + p.D / 2 + p.gm), top + p.gm)
     g.below = (0.5 * W, -p.gm)
 
 
@@ -423,17 +595,17 @@ def r_feh(g, f, need=0):
     W, top = _feh_box(p)
     if f in ("init", "medi"):
         g.box(0, yb, W, top - h)
-        g.stroke(Path(h, yb).H(g.jl(0)))
+        g.stroke(Path(0, yb).H(g.jl(0)))
         if f == "medi":
-            g.stroke(Path(g.jr(W), yb).H(W - h))
+            g.stroke(Path(g.jr(W), yb).H(W))
         g.above = (W / 2, top + p.gm)
         g.below = (W / 2, -p.gm)
         return
     tail = 320 + 0.5 * S
     g.box(tail, yb, tail + W, top - h)
-    g.stroke(Path(tail + h, yb).H(0).V(HORN_L))
+    g.stroke(Path(tail, yb).H(0).V(HORN_L))
     if f == "fina":
-        g.stroke(Path(g.jr(tail + W), yb).H(tail + W - h))
+        g.stroke(Path(g.jr(tail + W), yb).H(tail + W))
     g.above = (tail + W / 2, top + p.gm)
     g.below = (tail / 2, -p.gm)
 
@@ -448,7 +620,7 @@ def r_qaf(g, f, need=0):
     g.box(x0, yb, x0 + W, top - h)
     g.stroke(Path(x0, yb).V(DESC + h).H(0).V(NOON_L))
     if f == "fina":
-        g.stroke(Path(g.jr(x0 + W), yb).H(x0 + W - h))
+        g.stroke(Path(g.jr(x0 + W), yb).H(x0 + W))
     g.above = (x0 + W / 2, top + p.gm)
     g.below = (Wb / 2, DESC - p.gm)
 
@@ -521,9 +693,9 @@ def r_meem(g, f, need=0):
         # hangs from the baseline, so it never looks like the ف box above it
         bottom = -(200 + 0.5 * S)
         g.box(0, yb, W, bottom + h)
-        g.stroke(Path(h, yb).H(g.jl(0)))
+        g.stroke(Path(0, yb).H(g.jl(0)))
         if f == "medi":
-            g.stroke(Path(g.jr(W), yb).H(W - h))
+            g.stroke(Path(g.jr(W), yb).H(W))
         g.above = (W / 2, S + p.gm)
         g.below = (W / 2, bottom - p.gm)
         return
@@ -531,7 +703,7 @@ def r_meem(g, f, need=0):
     g.box(0, yb, W, top - h)
     g.stroke(Path(0, yb).V(DEEP + h))
     if f == "fina":
-        g.stroke(Path(g.jr(W), yb).H(W - h))
+        g.stroke(Path(g.jr(W), yb).H(W))
     g.above = (W / 2, top + p.gm)
     g.below = (0, DEEP - p.gm)
 
@@ -544,7 +716,7 @@ def r_heh(g, f, need=0):
         top = 360 + 0.4 * S
         g.box(0, yb, W, top - h)
         if f == "fina":
-            g.stroke(Path(g.jr(W), yb).H(W - h))
+            g.stroke(Path(g.jr(W), yb).H(W))
         g.above = (W / 2, top + p.gm)
         g.below = (W / 2, -p.gm)
         return
@@ -553,7 +725,7 @@ def r_heh(g, f, need=0):
         top = 360 + 0.4 * S
         g.box(0, yb, W, top - h)
         g.stroke(Path(W / 2, top - h).V(yb))
-        g.stroke(Path(h, yb).H(g.jl(0)))
+        g.stroke(Path(0, yb).H(g.jl(0)))
         g.above = (W / 2, top + p.gm)
         g.below = (W / 2, -p.gm)
         return
@@ -785,7 +957,7 @@ def p_question(p):
     S, h = p.S, p.h
     W = 230 + 0.5 * S
     _sq(g, 0, p.D / 2, p.D)
-    g.stroke(Path(0, p.D + 90).V(390).H(-W / 2).V(DIGIT - h).H(W / 2).V(520))
+    g.stroke(Path(0, p.D + 90).V(390).H(-W / 2).V(DIGIT - h).H(W / 2).V(DIGIT - h - 1.2 * S - 40))
     return g
 
 

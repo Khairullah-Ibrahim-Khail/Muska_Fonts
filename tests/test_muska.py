@@ -13,7 +13,8 @@ What is checked, for every family and every master weight:
              touches a neighbour
   marks      harakat sit clear of the letter they belong to
   text       real Pashto sentences shape without missing glyphs
-  files      static, variable and web fonts exist, are named, are not clipped
+  files      static, variable and web fonts exist, are named, are not clipped,
+             and pass the OpenType Sanitizer (OTS)
 """
 import functools
 from pathlib import Path
@@ -24,7 +25,7 @@ from fontTools.ttLib import TTFont
 
 from muska import checks, glyphset
 from muska import pashto as ps
-from muska.families import FAMILIES, file_name
+from muska.families import FAMILIES, file_name, is_static
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMS = {f.FAMILY: f for f in FAMILIES}
@@ -52,6 +53,21 @@ def vf_path(family):
     return ROOT / "fonts" / ps / "variable" / ("%s[wght].ttf" % ps)
 
 
+def static_path(family, style):
+    ps = file_name(FAMS[family])
+    return ROOT / "fonts" / ps / "ttf" / ("%s-%s.ttf" % (ps, style))
+
+
+def font_path(family, weight):
+    """The file that renders `family` at `weight`: the variable font, or for
+    a static family the static file of that weight."""
+    fam = FAMS[family]
+    if is_static(fam):
+        style = dict(fam.INSTANCES)[weight]
+        return static_path(family, style)
+    return vf_path(family)
+
+
 @functools.lru_cache(maxsize=None)
 def glyphs(family, value):
     return {g.name: g for g in glyphset.build(FAMS[family], value)}
@@ -66,9 +82,10 @@ def ink(family, value, name, part="all"):
 
 @functools.lru_cache(maxsize=None)
 def hb_font(family, weight):
-    blob = hb.Blob.from_file_path(str(vf_path(family)))
+    blob = hb.Blob.from_file_path(str(font_path(family, weight)))
     font = hb.Font(hb.Face(blob))
-    font.set_variations({"wght": weight})
+    if not is_static(FAMS[family]):
+        font.set_variations({"wght": weight})
     return font
 
 
@@ -104,6 +121,8 @@ def test_no_folded_contours(family, weight, style, value):
 
 @pytest.mark.parametrize("family", list(FAMS))
 def test_masters_are_compatible(family):
+    if is_static(FAMS[family]):
+        pytest.skip("static family: every weight is drawn on its own")
     sets = [glyphs(family, v) for _, _, v in FAMS[family].MASTERS]
     names = [list(s) for s in sets]
     assert all(n == names[0] for n in names)
@@ -324,7 +343,7 @@ def test_sentences_have_no_missing_glyphs(family):
 @pytest.mark.parametrize("family", list(FAMS))
 def test_font_files_exist_and_are_named(family):
     fam = FAMS[family]
-    assert vf_path(family).exists()
+    assert vf_path(family).exists() != is_static(fam)
     for weight, style in fam.INSTANCES:
         ps = file_name(fam)
         path = ROOT / "fonts" / ps / "ttf" / ("%s-%s.ttf" % (ps, style))
@@ -335,12 +354,32 @@ def test_font_files_exist_and_are_named(family):
         assert f["OS/2"].usWeightClass == weight
         assert f["OS/2"].fsType == 0
     n_web = len(list((ROOT / "fonts" / file_name(fam) / "webfonts").glob("*.woff2")))
-    assert n_web == len(fam.INSTANCES) + 1
+    assert n_web == len(fam.INSTANCES) + (0 if is_static(fam) else 1)
 
 
 @pytest.mark.parametrize("family", list(FAMS))
 def test_nothing_is_clipped(family):
-    f = TTFont(vf_path(family))
-    os2, head = f["OS/2"], f["head"]
-    assert head.yMax <= os2.usWinAscent and -head.yMin <= os2.usWinDescent
-    assert f["hhea"].ascent >= head.yMax and -f["hhea"].descent >= -head.yMin
+    folder = ROOT / "fonts" / file_name(FAMS[family])
+    for path in sorted(folder.glob("*/*.ttf")):
+        f = TTFont(path)
+        os2, head = f["OS/2"], f["head"]
+        assert head.yMax <= os2.usWinAscent and -head.yMin <= os2.usWinDescent, path.name
+        assert f["hhea"].ascent >= head.yMax and -f["hhea"].descent >= -head.yMin, path.name
+
+
+@pytest.mark.parametrize("family", list(FAMS))
+def test_every_file_passes_the_opentype_sanitizer(family):
+    """OTS is the validator Chrome and Firefox run on every font, on every
+    system: a file it rejects would fail somewhere. Every static, variable
+    and web font must pass it."""
+    import ots
+    folder = ROOT / "fonts" / file_name(FAMS[family])
+    files = sorted(folder.glob("*/*.ttf")) + sorted(folder.glob("*/*.woff2"))
+    fam = FAMS[family]
+    assert len(files) == 2 * (len(fam.INSTANCES) + (0 if is_static(fam) else 1))
+    bad = []
+    for path in files:
+        result = ots.sanitize(str(path), capture_output=True)
+        if result.returncode != 0:
+            bad.append((path.name, result.stderr.decode(errors="replace")[-300:]))
+    assert not bad, bad

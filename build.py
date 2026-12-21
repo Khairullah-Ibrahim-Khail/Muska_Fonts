@@ -22,6 +22,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_l_y_f import Glyph as TTGlyph
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates, flagOverlapSimple
 from fontTools.ttLib.tables import ttProgram
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.varLib import instancer
 
 from muska import features, glyphset, kerning
@@ -120,6 +121,25 @@ def set_static_names(font, family, ps, style, weight):
     font["head"].macStyle = 0x01 if style == "Bold" else 0x00
 
 
+def build_static(fam, ps, out, work, glyph_sets, asc, desc):
+    """A family whose weights are drawn one by one: no variable font."""
+    shutil.rmtree(out / "variable")
+    family = fam.FAMILY
+    for (weight, style, value), glyphs in zip(fam.MASTERS, glyph_sets):
+        k = kerning.measure(glyphs, fam.KERN_TARGET(fam.Params(value)), fam.KERN_REACH)
+        fea = features.build_fea(glyphs, {pair: v for pair, v in k.items() if v})
+        (work / ("%s-%s.fea" % (ps, style))).write_text(fea, encoding="utf-8")
+        font = make_master(family, ps, glyphs, fea, weight, style, asc, desc)
+        set_static_names(font, family, ps, style, weight)
+        removeOverlaps(font)              # dots and marks: one clean outline each
+        path = out / "ttf" / ("%s-%s.ttf" % (ps, style))
+        font.save(path)
+        font = TTFont(path)
+        font.flavor = "woff2"
+        font.save(out / "webfonts" / (path.stem + ".woff2"))
+    print("%-14s ascender %d, descender %d, %d glyphs (static)" % (family, asc, desc, len(glyph_sets[0])))
+
+
 def build_family(fam):
     family = fam.FAMILY
     ps = file_name(fam)                # no spaces: files and PostScript names
@@ -134,6 +154,8 @@ def build_family(fam):
 
     glyph_sets = [glyphset.build(fam, value) for _, _, value in masters]
     asc, desc = vertical_metrics(glyph_sets)
+    if getattr(fam, "STATIC", False):
+        return build_static(fam, ps, out, work, glyph_sets, asc, desc)
 
     doc = DesignSpaceDocument()
     axis = AxisDescriptor()
