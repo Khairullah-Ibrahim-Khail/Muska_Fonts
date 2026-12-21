@@ -26,6 +26,13 @@ TEXT = ("پښتو ښکلې او خوږه ژبه ده. ماشومان سهار و
         "کتابونه لولي او نوي شیان زده کوي. ښځې، سړي، زاړه او ځوانان ټول په "
         "یوه ټاټوبي کې ګډ ژوند کوي.")
 WORDS = "ښوونځی · ډوډۍ · ګړندی · څښتن · ژوندون · ټاټوبی · لمر · سپوږمۍ"
+# every letter of the Pashto alphabet (and آ) in four plain sentences
+ALL_LETTERS = (
+    "د ژمي په سړه شپه ښځې او ماشومان د تود اور تر څنګ ناست وو او چای یې څښه. "
+    "ځوان ښوونکي ډېر صبر وکړ او ټولګي ته یې په لوړ غږ د جرګې کیسه وکړه. "
+    "ظاهر خان ضعیف خو زړور او ثابت قدم سړی دی؛ تل حق وایي او له طمع ځان ساتي. "
+    "ذکیې ډوډۍ پخه کړه او ویې ویل: «راشئ، په آسمان کې د سپوږمۍ رڼا وګورئ!»")
+assert not [c for c in ALPHABET + ["آ"] if c not in ALL_LETTERS], "a letter is missing"
 DIGITS = "۰۱۲۳۴۵۶۷۸۹ — ٠١٢٣٤٥٦٧٨٩ — ۱۴۰۵/۱۰/۰۱ — ٪۲۵"
 
 
@@ -67,6 +74,7 @@ def family_section(fam, i):
   <h3>Weights</h3>{weight_rows}
   <h3>Letters in every joining form</h3><div class=letters>{letter_cells}</div>
   <h3>Words</h3><div class=words>{WORDS}</div>
+  <h3>Every Pashto letter</h3><div class=words>{ALL_LETTERS}</div>
   <h3>Digits and punctuation</h3><div class=digits>{DIGITS}</div><div class=digits>، ؛ ؟ ! ۔ « » ‹ › “ ” ‘ ’ ( ) - – — …</div><div class=digits>«ښه» ښه – ښه — ښه… ښه، ښه؛ ښه؟</div>
   <h3>Harakat</h3><div class=digits>بَ بِ بُ بّ بْ بً بٍ بٌ — مُسکا — پَښتو</div>
   <p class=files>Download: {files}{variable}</p>

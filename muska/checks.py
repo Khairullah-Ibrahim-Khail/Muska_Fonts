@@ -101,8 +101,11 @@ def to_path(contours, dx=0.0, dy=0.0):
     for c in contours:
         pts = [((p[0] + dx), (p[1] + dy), p[2]) for p in c]
         if not any(p[2] for p in pts):
-            pen.qCurveTo(*[(p[0], p[1]) for p in pts], None)
-            continue
+            # a contour of off-curve points only (a smooth loop): start it at
+            # the implied on-curve point between its last and first points,
+            # so every path library reads it the same way
+            a, b = pts[-1], pts[0]
+            pts = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, True)] + pts
         k = next(i for i, p in enumerate(pts) if p[2])
         pts = pts[k:] + pts[:k]
         pen.moveTo(pts[0][:2])

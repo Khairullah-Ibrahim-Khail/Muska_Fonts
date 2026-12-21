@@ -65,6 +65,8 @@ def thin_of(w):
 
 
 RING = 0.8       # a loop's heavy (top and bottom) strokes, as a share of S
+BASE = 1 / RING  # ring width for a loop on the baseline: heavy strokes = S,
+                 # flush with the joining stroke it meets
 
 
 class Params:
@@ -228,6 +230,8 @@ def _meeting(E, d, i, items, centres):
         w = items[j][3]
         if not isinstance(w, (int, float)):
             w = cv._width_at(w, 0.5)
+        if items[j][1]:
+            w *= RING            # a ring is drawn RING times its nominal width
         segs = list(zip(pts, pts[1:] + ([pts[0]] if items[j][1] else [])))
         for a, b in segs:
             ax, ay, bx, by = a[0], a[1], b[0], b[1]
@@ -483,6 +487,13 @@ def decorate(g, kind, where):
 
 def _decorate(g, kind, where):
     p = g.p
+    if where == "kaf":
+        # ګ: the ring sits above the kaf's sloping top stroke, the usual gap
+        # clear of it all along its width
+        body = [c for c, t in zip(g.contours, g.tags) if t == "body"]
+        y = cv.seat_above(body, g.kaf_x, ring_d(p), p.gm, round_bottom=True)
+        ring(g, g.kaf_x, y, "above")
+        return
     if where == "inner":
         # the largest dots (down to 72 %) that keep the usual clearance
         for scale in (1.0, 0.94, 0.88, 0.82, 0.77, 0.72):
@@ -690,20 +701,23 @@ def r_reh(g, f, need=0):
 
 
 def r_waw(g, f, need=0):
+    """و: a round loop resting on the baseline; the tail leaves its right
+    side and sweeps down to the left, like ر. A joining stroke runs into the
+    loop's foot."""
     p = g.p
     S, h, yb = p.S, p.h, p.yb
-    c = 60 + 0.1 * S                  # counter radius
-    rc = c + h
-    W = 270 + 0.9 * S
-    cx, cy = W - rc, yb + rc + 30 + 0.2 * S
-    g.ring(oval(cx, cy, rc, rc + 10))
-    P = Path(W, cy).V(20) if f == "isol" else Path(g.jr(W), yb).H(W).V(cy)
+    c = 60 + 0.1 * S                  # counter: about 2c across
+    H = S                             # the loop's heavy (top, bottom) stroke
+    T = thin_of(H)                    # and its fine sides
+    ry = c + H / 2
+    rx = c * 1.05 + T / 2 + 8
+    W = 270 + 0.9 * S                 # the loop's right side, where the tail starts
+    cx, cy = W - rx, ry + H / 2       # outer bottom on the baseline
+    g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
     if f == "fina":
-        g.stroke(P)
-        P = Path(W, yb + 1)
-    P.to(0, REH_B + h + 30, (0, -1), (-1, -0.25), 0.55, 0.45, n=8)
-    g.stroke(P)
-    g.above = (cx, cy + rc + h + p.gm)
+        g.stroke(Path(g.jr(W), yb).H(cx))
+    g.stroke(Path(W, cy).V(20).to(0, REH_B + h + 30, (0, -1), (-1, -0.25), 0.55, 0.45, n=8))
+    g.above = (cx, cy + ry + H / 2 + p.gm)
     g.below = (0.35 * W, REH_B - p.gm + 10)
 
 
@@ -747,7 +761,7 @@ def _sad_loop(g, x_right, x_left, top):
     rl = 0.85 * ry          # left end: a little flatter than the right
     P = Path(x_right, cy).vh(x_right - ry, top - h, k).H(x_left + rl)
     P.hv(x_left, cy, k).vh(x_left + rl, yb, k).H(x_right - ry).hv(x_right, cy, k)
-    g.ring(P)
+    g.ring(P, BASE * p.S)
 
 
 def r_sad(g, f, need=0, tah=False):
@@ -840,7 +854,7 @@ def _feh_loop(g, xr, top=LOOP_T):
     ry = (top - h - yb) / 2
     rx = ry * 1.05 + 8
     cx, cy = xr - rx, yb + ry
-    g.ring(oval(cx, cy, rx, ry))
+    g.ring(oval(cx, cy, rx, ry), BASE * p.S)
     return cx, cy, rx, ry
 
 
@@ -850,7 +864,7 @@ def r_feh(g, f, need=0):
     if f in ("isol", "fina"):
         W = 560 + 1.2 * S
         cx, cy, rx, ry = _feh_loop(g, W)
-        P = Path(W, yb) if f == "isol" else Path(g.jr(W), yb)
+        P = Path(cx, yb) if f == "isol" else Path(g.jr(W), yb)
         P.H(R).hv(0, yb + R).V(p.tip - h)
         g.stroke(P)
         g.above = (cx, LOOP_T + p.gm)
@@ -906,17 +920,17 @@ def _kaf(g, f, gaf=False, need=0):
         g.below = (W * 0.5, -p.gm)
         g.above = (W * 0.5, S + p.gm)
     else:
-        # ګ: room on the base for its ring, clear of the next letter
-        P.H(g.jl(xs - 60, max(p.h + JV, need - 10)))
+        P.H(g.jl(xs - 60))
         g.stroke(P)
         if f == "medi":
             g.stroke(Path(g.jr(reach, 0), yb).H(xs))
-        g.below = (xs - 70, -p.gm)          # ګ ring: under the base, clear of a ر tail before it
+        g.below = (xs - 70, -p.gm)
         g.above = (xs, stem_top)
     if gaf:
         off = S + 60 + 0.2 * S
         g.stroke(Path(xs + hat + 10, ASC - h + off * 0.55).L(xs + 40, stem_top + off * 0.55 + 20))
     g.mark_x = xs + hat * 0.5
+    g.kaf_x = xs + hat * 0.55       # ګ: its ring sits over the top stroke here
 
 
 def r_kaf(g, f, need=0):
@@ -947,59 +961,89 @@ def r_lam(g, f, need=0):
 
 
 def r_meem(g, f, need=0):
+    """م: a round loop. In the middle of a word it hangs under the baseline
+    and the joining stroke runs along its top; elsewhere it sits on the
+    baseline: the initial form leaves it from its foot, the isolated and
+    final forms end in a tail curving down from its left side."""
     p = g.p
     S, h, yb = p.S, p.h, p.yb
     c = 58 + 0.15 * S
-    rx, ry = c + h + 8, c + h
-    cx, cy = 0, yb + ry
-    g.ring(oval(cx, cy, rx, ry))
+    H = S
+    rx, ry = c + h + 8, c + H / 2
+    cx = 0
     left = cx - rx
-    if f in ("isol", "fina"):
-        g.stroke(Path(left, cy).V(DEEP))
-        g.below = (cx, DEEP - p.gm)
-    else:
+    if f == "medi":
+        cy = yb - ry                  # the loop's top runs along the join
+        g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
+        g.stroke(Path(g.jr(cx + rx), yb).H(g.jl(left + 10)))
+        g.above = (cx, S + p.gm)
+        g.below = (cx, cy - ry - H / 2 - p.gm)
+        return
+    cy = yb + ry
+    if f == "init":
+        g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
         g.stroke(Path(cx, yb).H(g.jl(left + 10)))
+        g.above = (cx, cy + ry + H / 2 + p.gm)
         g.below = (cx, -p.gm)
-    if f in ("medi", "fina"):
+        return
+    g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
+    g.stroke(Path(left, cy).V(yb).to(left - 40 - 0.25 * S, DEEP + 40, (0, -1), (-0.3, -1), 0.45, 0.45))
+    if f == "fina":
         g.stroke(Path(g.jr(cx + rx), yb).H(cx))
-    g.above = (cx, cy + ry + h + p.gm)
+    g.above = (cx, cy + ry + H / 2 + p.gm)
+    g.below = (cx, DEEP - p.gm)
 
 
 def r_heh(g, f, need=0):
+    """ه: round loops with no corners.
+    isolated and final: one round loop on the baseline;
+    initial: a taller loop split by a curved stroke into a large counter and
+    a small one at its lower left;
+    medial: an arch above the joining stroke and a smaller bowl under it."""
     p = g.p
     S, h, yb = p.S, p.h, p.yb
-    if f == "isol" or f == "fina":
-        c = 75 + 0.1 * S
-        rx, ry = c + h + 25, (HEH_T - S) / 2 + 15
-        cx, cy = rx, yb + ry - 10
-        g.ring(oval(cx, cy, rx, ry))
-        # the inner twist that tells ه from a plain loop
-        g.stroke(Path(cx + 0.2 * rx, cy + ry).to(cx - 0.05 * rx, cy + 0.35 * ry, (-0.5, -1), (-0.3, -1), 0.4, 0.4),
-                 S * 0.6)
+    H = S                             # heavy (top, bottom) stroke of a loop
+    T = thin_of(H)                    # its fine sides
+    if f in ("isol", "fina"):
+        top = HEH_T + 0.5 * S - 30    # taller when heavy: the counter stays open
+        ry = (top - H) / 2
+        rx = ry + (H - T) / 2 - 10    # as wide as it is tall: a round o
+        cx, cy = rx + T / 2, H / 2 + ry
+        g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
         if f == "fina":
             g.stroke(Path(g.jr(cx + rx), yb).H(cx))
-        g.above = (cx, cy + ry + h + p.gm)
+        g.above = (cx, top + p.gm)
         g.below = (cx, -p.gm)
         return
     if f == "init":
-        top = 440
-        rx = 110 + 0.8 * S
-        ry = (top - S) / 2
-        cx, cy = 0, yb + ry
-        g.ring(oval(cx, cy, rx, ry))
-        g.stroke(Path(cx, cy + ry).V(yb))
+        # a wide round dome split by a curved stroke: from its crown the
+        # stroke bows a little right, then sweeps down to the left, leaving
+        # a large counter on the right and a smaller one on the left
+        top = 410
+        ry = (top - H) / 2
+        rx = 1.15 * ry + (H - T) / 2
+        cx, cy = 0, H / 2 + ry
+        g.ring(oval(cx, cy, rx, ry, k=0.56), BASE * S)
+        g.stroke(Path(cx + 0.1 * rx, cy + ry)
+                 .to(cx - 0.35 * rx, cy - ry, (0.15, -1), (-0.6, -1), 0.55, 0.45), 0.8 * S)
         g.stroke(Path(cx, yb).H(g.jl(cx - rx + 20)))
         g.above = (cx, top + p.gm)
         g.below = (cx, -p.gm)
         return
-    # medial: two loops, one above and one below the baseline
-    c = 40 + 0.1 * S
-    r = c + h
-    g.ring(oval(0, yb + r - 6, r + 6, r))
-    g.ring(oval(0, yb - r + 6, r * 0.85 + 6, r * 0.95))
-    g.stroke(Path(g.jr(r), yb).H(g.jl(-r)))
-    g.above = (0, yb + 2 * r + h + p.gm)
-    g.below = (0, yb - 2 * r - h - p.gm)
+    # medial
+    w = 0.85 * S
+    a = 70 + 0.6 * S                  # half the arch's span
+    top = 300 + 0.5 * S               # outer top of the arch
+    bot = -(140 + 0.6 * S)            # outer bottom of the bowl
+    b = 0.8 * a
+    ax = -0.15 * a                    # the arch leans a little to the left
+    g.stroke(Path(g.jr(a), yb).H(g.jl(-a)))
+    g.stroke(Path(a, yb).to(ax, top - w / 2, (-0.15, 1), (-1, 0), 0.5, 0.5)
+             .to(-a, yb, (-1, 0), (0.1, -1), 0.5, 0.5), w)
+    g.stroke(Path(b, yb).to(0, bot + w / 2, (0, -1), (-1, 0), 0.5, 0.5)
+             .to(-b, yb, (-1, 0), (0, 1), 0.5, 0.5), w)
+    g.above = (ax, top + p.gm)
+    g.below = (0, bot - p.gm)
 
 
 def r_lamalef(g, f, need=0):

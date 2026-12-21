@@ -14,9 +14,20 @@ import math
 from . import curves as cv
 
 
+SOFT = 0.12
+
+
+def soft_abs(x):
+    """|x| for x in [-1, 1], with its sharp bottom at 0 rounded off. With
+    plain |x| the width would turn sharply where a curve runs exactly
+    vertical, and every round counter would get a small point there."""
+    e = SOFT
+    return (math.sqrt(x * x + e * e) - e) / (math.sqrt(1 + e * e) - e)
+
+
 def width(thick, thin, d):
     """Width of the pen moving in unit direction d."""
-    return thin + (thick - thin) * abs(d[0])
+    return thin + (thick - thin) * soft_abs(d[0])
 
 
 def _ease(u):
@@ -89,7 +100,7 @@ def _taper_points(pts, L):
     out = [list(q) for q in pts]
     if len(out) < 2:
         return out
-    straight = [out[1][4] == "c", out[-2][4] == "c"]
+    straight = [out[1][4] in ("c", "j"), out[-2][4] in ("c", "j")]   # a segment end: a line
     if straight[0]:
         (x0, y0), (x1, y1) = out[0][:2], out[1][:2]
         reach = min(L, 0.45 * math.hypot(x1 - x0, y1 - y0))

@@ -29,6 +29,7 @@ keep one 45° stroke, because without it they read as other letters.
 | د ډ ذ, and isolated and initial س ش ښ: where one stroke ended at the corner of another, the flat ends left a small square notch in the outer corner. Found later, while reviewing Muska Inline | A stroke that meets another at a right angle runs on to that stroke's far edge, so the corner is filled. Slanted meetings (the hamza's tail) are left as drawn |
 | ظ: in Bold its dot came 29 units from the stem | The dot keeps a full dot gap from the stem |
 | ؟: in Bold its last stroke folded | Shorter last stroke |
+| ګ: the square ring hung under the letter; Pashto puts it above | The ring sits above the sloping top stroke (Muska Inline too) |
 | ُ ٌ: from Regular upwards the damma's loop filled in and its foot merged with it, so damma read as a solid block and dammatan as one blob. Found by the new test that every glyph keeps its counters in every weight | The loop's counter is 60 × 70 units in every weight, the foot keeps 40 units under the loop, and the two loops of ٌ keep 50 units apart |
 
 All tests pass in Light, Regular and Bold.

@@ -276,6 +276,13 @@ def decorate(g, kind, where):
 
 def _decorate(g, kind, where):
     p = g.p
+    if where == "kaf":
+        # ګ: the ring sits above the kaf's sloping top stroke, the usual gap
+        # clear of it all along its width
+        body = [c for c, t in zip(g.contours, g.tags) if t == "body"]
+        y = cv.seat_above(body, g.kaf_x, ring_d(p), p.gm, round_bottom=True)
+        ring(g, g.kaf_x, y, "above")
+        return
     if where == "inner":
         # the largest dots (down to 72 %) that keep the usual clearance
         for scale in (1.0, 0.94, 0.88, 0.82, 0.77, 0.72):
@@ -470,14 +477,13 @@ def r_waw(g, f, need=0):
     c = 60 + 0.1 * S                  # counter radius
     rc = c + h
     W = 270 + 0.9 * S
-    cx, cy = W - rc, yb + rc + 30 + 0.2 * S
+    # the loop rests on the baseline; the tail leaves its right side and
+    # a joining stroke runs into its foot
+    cx, cy = W - rc, yb + rc + 10
     g.ring(oval(cx, cy, rc, rc + 10))
-    P = Path(W, cy).V(20) if f == "isol" else Path(g.jr(W), yb).H(W).V(cy)
     if f == "fina":
-        g.stroke(P)
-        P = Path(W, yb + 1)
-    P.to(0, REH_B + h + 30, (0, -1), (-1, -0.25), 0.55, 0.45, n=8)
-    g.stroke(P)
+        g.stroke(Path(g.jr(W), yb).H(cx))
+    g.stroke(Path(W, cy).V(20).to(0, REH_B + h + 30, (0, -1), (-1, -0.25), 0.55, 0.45, n=8))
     g.above = (cx, cy + rc + h + p.gm)
     g.below = (0.35 * W, REH_B - p.gm + 10)
 
@@ -681,12 +687,13 @@ def _kaf(g, f, gaf=False):
         g.stroke(P)
         if f == "medi":
             g.stroke(Path(g.jr(reach, 0), yb).H(xs))
-        g.below = (xs - 70, -p.gm)          # ګ ring: under the base, clear of a ر tail before it
+        g.below = (xs - 70, -p.gm)
         g.above = (xs, stem_top)
     if gaf:
         off = S + 60 + 0.2 * S
         g.stroke(Path(xs + hat + 10, ASC - h + off * 0.55).L(xs + 40, stem_top + off * 0.55 + 20))
     g.mark_x = xs + hat * 0.5
+    g.kaf_x = xs + hat * 0.55       # ګ: its ring sits over the top stroke here
 
 
 def r_kaf(g, f, need=0):
@@ -722,8 +729,17 @@ def r_meem(g, f, need=0):
     c = 58 + 0.15 * S
     rx, ry = c + h + 8, c + h
     cx, cy = 0, yb + ry
-    g.ring(oval(cx, cy, rx, ry))
     left = cx - rx
+    if f == "medi":
+        # in the middle of a word the loop hangs under the baseline and the
+        # joining stroke runs along its top
+        cy = yb - ry
+        g.ring(oval(cx, cy, rx, ry))
+        g.stroke(Path(g.jr(cx + rx), yb).H(g.jl(left + 10)))
+        g.above = (cx, S + p.gm)
+        g.below = (cx, cy - ry - h - p.gm)
+        return
+    g.ring(oval(cx, cy, rx, ry))
     if f in ("isol", "fina"):
         g.stroke(Path(left, cy).V(DEEP))
         g.below = (cx, DEEP - p.gm)

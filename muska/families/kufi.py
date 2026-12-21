@@ -314,6 +314,13 @@ def decorate(g, kind, where):
 
 def _decorate(g, kind, where):
     p = g.p
+    if where == "kaf":
+        # ګ: the ring sits above the kaf's sloping top stroke, the usual gap
+        # clear of it all along its width
+        body = [c for c, t in zip(g.contours, g.tags) if t == "body"]
+        y = cv.seat_above(body, g.kaf_x, ring_d(p), p.gm, round_bottom=False)
+        ring(g, g.kaf_x, y, "above")
+        return
     if where == "inner":
         for scale in getattr(p, "inner_scales", (1.0, 0.94, 0.88, 0.82, 0.77, 0.72)):
             (x, yc), room = base.best_inner_place(g, kind, scale)
@@ -655,6 +662,7 @@ def _kaf(g, f, gaf=False):
         off = S + 70
         g.stroke(Path(xs + hat + 20, ASC - h + off).L(xs + 40 - 20, stem_top + off - 60 + 20))
     g.mark_x = xs + hat * 0.5
+    g.kaf_x = xs + hat * 0.55       # ګ: its ring sits over the top stroke here
 
 
 def r_kaf(g, f, need=0):

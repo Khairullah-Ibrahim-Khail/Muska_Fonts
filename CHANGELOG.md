@@ -11,9 +11,9 @@
   skeletons. Review log: `docs/review/rana.md`.
 - `muska/pen.py`: the contrast pen. A stroke's width follows its direction,
   corners are joined where the two offset edges meet, and free ends taper.
-- Rana's Pashto letters are designed for Pashto: the ring of ټ ډ ړ ڼ ګ hangs
-  from the letter's stroke, with an open counter in every weight; ۍ ends in a
-  raised flag pointing outwards.
+- Rana's Pashto letters are designed for Pashto: the ring of ټ ډ ړ ڼ hangs
+  from the letter's stroke, with an open counter in every weight (ګ's ring
+  sits above, see Fixed); ۍ ends in a raised flag pointing outwards.
 - `CHANGELOG.md`.
 - Muska, Muska Kufi, Muska Inline and Rana:
   - Pashto (PAS), Persian/Dari (FAR) and Arabic (ARA) language systems, each
@@ -28,6 +28,8 @@
     (the Arabic comma shape, turned round for the closing quotes), …, ‹ ›,
     the Arabic full stop ۔, and hyphen U+2010 / non-breaking hyphen U+2011
     (drawn like the hyphen-minus).
+- Showcase: four sentences that together use every letter of the Pashto
+  alphabet (and آ), shown in every family.
 - Tests: language systems; presentation forms; the new punctuation; the
   pieces of every punctuation mark keep 30 units apart; every glyph keeps the
   same number of open counters in every weight; every point of a variable
@@ -58,6 +60,37 @@
   dammas of ٌ keep 50 units apart.
 - Build: varLib only logs a glyph whose masters do not match and builds the
   font without that glyph's variation. The build now stops instead.
+- All families: the ring of ګ hung under the letter. In Pashto it sits above
+  the kaf's sloping top stroke, near its upper end; it now does, kept the
+  usual gap clear of the stroke all along its width.
+- All families: round shapes had four small points (top, bottom and both
+  sides of every loop). Each curve is drawn in quarters, and the point where
+  two quarters meet was stored on-curve, so the TrueType spline kinked there.
+  Such a joint is now stored off-curve and the spline runs smoothly through
+  it. (A joint between a straight line and a curve keeps its on-curve point,
+  so straight lines stay exactly straight.)
+- Muska and Rana: in the middle of a word, the loop of م sat on top of the
+  joining stroke. It now hangs under the baseline, the join running along
+  its top, as in Naskh.
+- Muska and Rana: the loop of و floated above the baseline. It now rests on
+  the baseline, the join runs into its foot and the tail leaves its right side.
+- Rana: ه had squarish loops and an extra tick inside the isolated form. All
+  four forms are redrawn with round loops: isolated and final a round o;
+  initial a wide dome split by a curved stroke; medial an arch over the
+  joining stroke and a smaller bowl under it. The final م's tail curves
+  down instead of falling straight.
+- Rana: the pen's width turned sharply where a curve ran exactly vertical,
+  so round counters got a small point at each side. The width now changes
+  smoothly through the vertical.
+- Rana: a loop standing on the baseline (ف ق ص ط و م ه) was 20 % lighter
+  than the joining stroke it meets, leaving a step at its foot. These loops
+  are now as heavy as the joining stroke there and meet it flush.
+- Rana: the base of isolated ف started at the corner of its loop's box,
+  outside the loop, and ended in a small pointed spur under the loop. It now
+  starts inside the loop.
+- Rana: a stroke ending in a loop (the stem of ط) ran a few units into the
+  counter: the reach was measured with the loop's nominal width instead of
+  its drawn width.
 
 ### Changed
 - The six prototypes in `experimental/square/` (Muska, Spogmai, Almas, Rana,

@@ -24,6 +24,9 @@ come in two kinds:
 | ر ز ژ ږ ړ و ؤ | The next letter started far from the visible top of the letter, so words looked broken in two | Kerning measured from the outlines (`muska/kerning.py`): the next letter moves over the tail until its ink comes 1.3 side bearings away. A letter whose dots or bowl sit low on its right (ب ن ی) barely moves. |
 | kerning | The first version moved the wrong letter: in right-to-left text, shortening the first glyph pulls in the letter before it. The sentence test caught this (ـمو overlapped). | The value is now on the second glyph's advance |
 | ګ | The ring under the initial form ran into a ر tail before it | The ring moved under the middle of the base stroke |
+| ګ | The owner found the ring under the letter wrong: Pashto puts it above | The ring sits above the sloping top stroke, the usual gap clear of it |
+| م (medial) | The loop sat on top of the joining stroke | It hangs under the baseline, the join running along its top |
+| و | The loop floated above the baseline | It rests on the baseline; the join runs into its foot |
 | « » | In Bold the two chevrons came 7 units apart (found by the punctuation gap test) | They keep about 60 units apart in every weight |
 
 ## Checked and kept

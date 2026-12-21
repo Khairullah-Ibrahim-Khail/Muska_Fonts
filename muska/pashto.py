@@ -5,7 +5,8 @@ Decorations are (kind, where):
   kind  1, 2, 3   dots ("2v": two dots one above the other)
         "ring"    the Pashto ring of ټ ډ ړ ګ ڼ
         "hamza", "madda"
-  where "above", "below", or "inner" (inside the bowl of ج چ)
+  where "above", "below", "inner" (inside the bowl of ج چ) or "kaf" (the
+        ring of ګ: above the kaf's sloping top stroke, near its upper end)
 """
 
 FORMS = {"D": ("isol", "init", "medi", "fina"), "R": ("isol", "fina"), "U": ("isol",)}
@@ -79,7 +80,7 @@ LETTERS = [
     Letter(0x0641, "D", "feh", [(1, "above")]),                 # ف
     Letter(0x0642, "D", FEH_QAF, [(2, "above")]),               # ق
     Letter(0x06A9, "D", "kaf", extra_cps=[0x0643]),             # ک (and ك)
-    Letter(0x06AB, "D", "kaf", [("ring", "below")]),            # ګ
+    Letter(0x06AB, "D", "kaf", [("ring", "kaf")]),              # ګ
     Letter(0x06AF, "D", "gaf"),                                 # گ
     Letter(0x0644, "D", "lam"),                                 # ل
     Letter(0x0645, "D", "meem"),                                # م

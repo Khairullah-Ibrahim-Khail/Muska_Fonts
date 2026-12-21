@@ -97,9 +97,12 @@ class Path:
 
 def sample(path):
     """Points along the centre line: [x, y, tangent_in, tangent_out, kind].
-    kind is "c" (corner or end, on-curve) or "s" (inside a curve, off-curve).
+    kind is "c" (corner or end, on-curve), "s" (inside a curve, off-curve)
+    or "j" (a smooth joint: where the line runs on into or out of a curve
+    without turning; stored off-curve like "s", see _smooth_joints).
     """
     pts = [[path.start[0], path.start[1], None, None, "c"]]
+    ends = []                       # index of the point that ends each segment
     cur = path.start
     for seg in path.segs:
         if seg[0] == "L":
@@ -107,6 +110,7 @@ def sample(path):
             d = _unit((p[0] - cur[0], p[1] - cur[1]))
             pts[-1][3] = d
             pts.append([p[0], p[1], d, None, "c"])
+            ends.append(len(pts) - 1)
             cur = p
         else:
             _, c1, c2, p, n = seg
@@ -117,19 +121,44 @@ def sample(path):
                 d = _tangent(cur, c1, c2, p, t)
                 pts.append([x, y, d, d, "s"])
             pts.append([p[0], p[1], _tangent(cur, c1, c2, p, 1.0), None, "c"])
+            ends.append(len(pts) - 1)
             cur = p
+    kinds = [seg[0] for seg in path.segs]
+    # joints: (point index, kind of the segment before, kind of the one after)
+    joints = [(ends[i], kinds[i], kinds[i + 1]) for i in range(len(kinds) - 1)]
     if path.closed:
         if math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1]) < 0.01:
             last = pts.pop()
             pts[0][2] = last[2]
+            joints = [(i, a, b) for i, a, b in joints if i < len(pts)]
+            joints.append((0, kinds[-1], kinds[0]))
         else:
             d = _unit((pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]))
             pts[-1][3] = d
             pts[0][2] = d
+            joints += [(len(pts) - 1, kinds[-1], "L"), (0, "L", kinds[0])]
     else:
         pts[0][2] = pts[0][3]
         pts[-1][3] = pts[-1][2]
+    _smooth_joints(pts, joints)
     return pts
+
+
+def _smooth_joints(pts, joints):
+    """Where one curve runs smoothly on into the next, the joint is not a
+    corner. Stored on-curve, it would make a small kink: TrueType's spline
+    leaves an on-curve point toward its off-curve neighbours, which lie on
+    either side of the true tangent (a round loop drawn in quarter curves
+    would get four small points). Marked "j", it is stored off-curve and the
+    spline runs smoothly through it. A joint between a line and a curve
+    keeps its on-curve point: its kink is half as large, and the straight
+    line must stay exactly straight."""
+    for i, before, after in joints:
+        din, dout = pts[i][2], pts[i][3]
+        if din is None or dout is None or (before, after) != ("C", "C"):
+            continue
+        if din[0] * dout[0] + din[1] * dout[1] > 0.9995:
+            pts[i][4] = "j"
 
 
 def _offset_point(pt, dist, miter_limit=3.0):
@@ -376,3 +405,37 @@ def soft_square(cx, cy, size, roundness=1.0):
     if len(out) > 1 and abs(out[0][0] - out[-1][0]) < 1e-6 and abs(out[0][1] - out[-1][1]) < 1e-6:
         out.pop()
     return orient(out, clockwise=True)
+
+
+def ink_top(contours, x):
+    """Highest ink on the vertical line through x (the outline polygons,
+    off-curve points included), or None where there is no ink."""
+    hi = None
+    for c in contours:
+        n = len(c)
+        for i in range(n):
+            x0, y0 = c[i][0], c[i][1]
+            x1, y1 = c[(i + 1) % n][0], c[(i + 1) % n][1]
+            if x0 == x1 or (x0 - x) * (x1 - x) > 0:
+                continue
+            y = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            hi = y if hi is None else max(hi, y)
+    return hi
+
+
+def seat_above(contours, x, d, gap, round_bottom=True, n=16):
+    """Bottom y for a shape d wide, centred on x, that stays `gap` units
+    above the ink under it all along its width: a circle (round_bottom) or
+    a flat-bottomed shape. Used to set the ring of ګ on its sloping top
+    stroke."""
+    r = d / 2
+    best = None
+    for i in range(n + 1):
+        dx = -r + d * i / n
+        top = ink_top(contours, x + dx)
+        if top is None:
+            continue
+        lift = r - math.sqrt(max(0.0, r * r - dx * dx)) if round_bottom else 0.0
+        y = top + gap - lift
+        best = y if best is None else max(best, y)
+    return best
